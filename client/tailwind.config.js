@@ -6,7 +6,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Tahoma', 'Verdana', 'Segoe UI', 'sans-serif'],
+      },
       colors: {
+
         brand: {
           50: '#f0fdf4',
           100: '#dcfce7',

@@ -4,9 +4,11 @@
 
 @layer base {
   body {
+    font-family: Tahoma, Verdana, Segoe UI, sans-serif;
     @apply bg-slate-50 text-slate-900;
   }
 }
+
 
 /* Custom scrollbars for clean UI */
 ::-webkit-scrollbar {

@@ -46,7 +46,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 flex flex-col justify-center items-center p-4 select-none relative overflow-hidden font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen w-full bg-slate-950 flex flex-col justify-center items-center p-4 select-none relative overflow-hidden font-sans">
       {/* Background Ambient Glows */}
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-teal-600/20 rounded-full blur-3xl pointer-events-none" />
