@@ -9,7 +9,6 @@ import {
   BarChart3,
   UserCheck,
   ShieldAlert,
-  Layers,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -39,9 +38,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'attendance', label: 'Attendance & Time', icon: Clock, roles: ['admin', 'manager'] },
     { id: 'documents', label: 'Document Repository', icon: FileText, roles: ['admin', 'manager'] },
     { id: 'reports', label: 'Reports & Export', icon: BarChart3, roles: ['admin', 'manager'] },
-    { id: 'architecture', label: 'Architecture & ERD', icon: Layers, roles: ['admin', 'manager'] },
     { id: 'portal', label: 'Employee Self-Service', icon: UserCheck, roles: ['admin', 'manager', 'employee'], highlight: true }
   ];
+
 
   const visibleItems = navItems.filter(item => item.roles.includes(role));
 

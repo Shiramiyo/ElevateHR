@@ -10,7 +10,6 @@ import { Attendance } from './pages/Attendance';
 import { Documents } from './pages/Documents';
 import { Reports } from './pages/Reports';
 import { EmployeePortal } from './pages/EmployeePortal';
-import { ArchitectureViewer } from './pages/ArchitectureViewer';
 import { Login } from './pages/Login';
 import { api } from './services/api';
 
@@ -24,10 +23,11 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     if (role === 'employee' && activeTab !== 'portal') {
       setActiveTab('portal');
-    } else if (role === 'manager' && (activeTab === 'payroll' || activeTab === 'architecture')) {
+    } else if (role === 'manager' && activeTab === 'payroll') {
       setActiveTab('dashboard');
     }
   }, [role, activeTab]);
+
 
   const loadPendingCount = async () => {
     try {
@@ -62,12 +62,11 @@ const AppContent: React.FC = () => {
         return <Reports />;
       case 'portal':
         return <EmployeePortal />;
-      case 'architecture':
-        return <ArchitectureViewer />;
       default:
         return <Dashboard onNavigate={setActiveTab} />;
     }
   };
+
 
   if (!isAuthenticated) {
     return <Login />;
