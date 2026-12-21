@@ -8,7 +8,6 @@ import {
   FileText,
   BarChart3,
   UserCheck,
-  ShieldAlert,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -31,16 +30,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { role } = useAuth();
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
-    { id: 'employees', label: 'Employee Directory', icon: Users, roles: ['admin', 'manager'] },
-    { id: 'leaves', label: 'Leave Management', icon: CalendarCheck2, badge: pendingLeavesCount > 0 ? pendingLeavesCount : undefined, roles: ['admin', 'manager'] },
-    { id: 'payroll', label: 'Automated Payroll', icon: Receipt, roles: ['admin'] },
-    { id: 'attendance', label: 'Attendance & Time', icon: Clock, roles: ['admin', 'manager'] },
-    { id: 'documents', label: 'Document Repository', icon: FileText, roles: ['admin', 'manager'] },
-    { id: 'reports', label: 'Reports & Export', icon: BarChart3, roles: ['admin', 'manager'] },
-    { id: 'portal', label: 'Employee Self-Service', icon: UserCheck, roles: ['admin', 'manager', 'employee'], highlight: true }
+    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, roles: ['admin', 'manager'] },
+    { id: 'employees', label: 'Employees', icon: Users, roles: ['admin', 'manager'] },
+    { id: 'leaves', label: 'Leave', icon: CalendarCheck2, badge: pendingLeavesCount > 0 ? pendingLeavesCount : undefined, roles: ['admin', 'manager'] },
+    { id: 'payroll', label: 'Payroll', icon: Receipt, roles: ['admin'] },
+    { id: 'attendance', label: 'Attendance', icon: Clock, roles: ['admin', 'manager'] },
+    { id: 'documents', label: 'Documents', icon: FileText, roles: ['admin', 'manager'] },
+    { id: 'reports', label: 'Reports', icon: BarChart3, roles: ['admin', 'manager'] },
+    { id: 'portal', label: 'My Portal', icon: UserCheck, roles: ['admin', 'manager', 'employee'] }
   ];
-
 
   const visibleItems = navItems.filter(item => item.roles.includes(role));
 
@@ -50,48 +48,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800 select-none h-full">
+    <div className="w-60 bg-white text-zinc-700 flex flex-col shrink-0 border-r border-stone-200 select-none h-full">
       {/* Brand Header */}
-      <div className="h-16 px-6 flex items-center justify-between border-b border-slate-800 bg-slate-950">
-        <div className="flex items-center space-x-3">
-          <img
-            src="/ElevateHR.png"
-            alt="ElevateHR"
-            className="w-9 h-9 rounded-xl object-contain bg-white/10 p-0.5 shadow-sm border border-slate-700/60"
-          />
-          <div>
-            <span className="font-bold text-base tracking-tight text-white">
-              Elevate<span className="text-emerald-400">HR</span>
-            </span>
-            <span className="block text-[10px] text-slate-400 font-medium tracking-wide uppercase">
-              Management Platform
-            </span>
-          </div>
+      <div className="h-14 px-5 flex items-center justify-between border-b border-stone-200">
+        <div className="flex items-center gap-2.5">
+          <img src="/ElevateHR.png" alt="ElevateHR" className="w-7 h-7 rounded-md object-contain" />
+          <span className="font-semibold text-sm tracking-tight text-zinc-900">ElevateHR</span>
         </div>
 
-        {/* Mobile Close Button */}
         <button
+          type="button"
           onClick={() => setMobileOpen(false)}
-          className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          aria-label="Close navigation"
+          className="md:hidden p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-stone-100"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Role Badge Indicator */}
-      <div className="px-5 py-3 bg-slate-950 border-b border-slate-800/80 flex items-center justify-between">
-        <span className="text-xs text-slate-400">Viewing As:</span>
-        <span className="text-xs px-2.5 py-0.5 rounded-md font-medium capitalize bg-slate-800 text-slate-200 border border-slate-700">
-          {role === 'admin' ? 'HR Administrator' : role}
-        </span>
-      </div>
-
       {/* Navigation Links */}
-      <div className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-          {role === 'employee' ? 'Self-Service' : 'Workspace'}
-        </div>
-
+      <nav className="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto" aria-label="Main navigation">
         {visibleItems.map(item => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -99,56 +75,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => handleNavClick(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
                 isActive
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                  ? 'bg-stone-100 text-zinc-900 font-medium'
+                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-stone-50'
               }`}
             >
-              <div className="flex items-center space-x-3">
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+              <span className="flex items-center gap-2.5">
+                <Icon
+                  className={`w-4 h-4 ${isActive ? 'text-accent-600' : 'text-zinc-400'}`}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>{item.label}</span>
-              </div>
+              </span>
               {item.badge !== undefined && (
-                <span className={`px-2 py-0.2 rounded text-xs font-semibold ${
-                  isActive ? 'bg-white text-blue-700' : 'bg-amber-500 text-slate-950'
-                }`}>
+                <span className="px-1.5 py-0.5 rounded text-xs font-medium tabular-nums bg-amber-100 text-amber-900">
                   {item.badge}
                 </span>
               )}
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t border-slate-800 bg-slate-950 text-xs text-slate-500">
-        <div>ElevateHR System</div>
-        <div className="text-[11px] text-slate-500 mt-0.5">Version 1.2</div>
+      {/* Role Footer */}
+      <div className="px-5 py-3.5 border-t border-stone-200 flex items-center justify-between text-xs text-zinc-500">
+        <span>Access</span>
+        <span className="font-medium text-zinc-800 capitalize">
+          {role === 'admin' ? 'HR Admin' : role}
+        </span>
       </div>
     </div>
   );
 
-
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
       <aside className="hidden md:flex md:h-screen md:sticky md:top-0">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-zinc-950/40"
             onClick={() => setMobileOpen(false)}
           />
-
-          {/* Drawer Slide */}
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-slate-900 z-10 shadow-2xl animate-in slide-in-from-left duration-200">
+          <div className="relative flex-1 flex flex-col max-w-[240px] w-full bg-white z-10 shadow-xl">
             {sidebarContent}
           </div>
         </div>

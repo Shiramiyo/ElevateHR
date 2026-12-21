@@ -246,174 +246,154 @@ export const EmployeePortal: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Welcome Banner */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-center space-x-4">
-          <div className="relative group cursor-pointer" onClick={handleOpenAvatarModal} title="Click to Change Portrait Photo">
+      {/* Employee Header */}
+      <div className="bg-white rounded-lg p-5 border border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            className="relative group shrink-0"
+            onClick={handleOpenAvatarModal}
+            title="Update portrait photo"
+          >
             {currentUser.avatar ? (
               <img
                 src={currentUser.avatar}
                 alt={`${currentUser.firstName} ${currentUser.lastName}`}
-                className="w-16 h-16 rounded-xl object-cover border border-slate-200 group-hover:brightness-90 transition-all"
+                className="w-14 h-14 rounded-lg object-cover border border-stone-200 group-hover:brightness-90 transition-all"
               />
             ) : (
-              <div className="w-16 h-16 rounded-xl bg-slate-800 text-white font-bold text-xl flex items-center justify-center group-hover:bg-slate-700 transition-all">
+              <div className="w-14 h-14 rounded-lg bg-stone-200 text-zinc-800 font-semibold text-lg flex items-center justify-center">
                 {currentUser.firstName[0]}
                 {currentUser.lastName[0]}
               </div>
             )}
-            <div className="absolute inset-0 rounded-xl bg-black/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
-              <Camera className="w-5 h-5 text-white drop-shadow" />
-            </div>
-          </div>
+            <span className="absolute inset-0 rounded-lg bg-zinc-950/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+              <Camera className="w-4 h-4" />
+            </span>
+          </button>
+
           <div>
-            <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-              <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                Employee Self-Service
-              </span>
-              {currentUser.isForeignWorker ? (
-                <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-                  Foreign Worker ({currentUser.nationality})
-                </span>
-              ) : (
-                <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  Cambodian National
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
-                Welcome back, {currentUser.firstName}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg font-semibold tracking-tight text-zinc-900">
+                {currentUser.firstName} {currentUser.lastName}
               </h1>
               <button
+                type="button"
                 onClick={handleOpenAvatarModal}
-                className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors"
-                title="Change your portrait photo"
+                className="px-2 py-0.5 bg-white hover:bg-stone-50 text-zinc-600 border border-stone-200 text-xs font-medium rounded-md inline-flex items-center gap-1 transition-colors"
               >
-                <Camera className="w-3.5 h-3.5" />
-                <span>Change Photo</span>
+                <Camera className="w-3 h-3" />
+                <span>Photo</span>
               </button>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {currentUser.position} • {currentUser.department} • ID: <span className="font-mono text-slate-700">{currentUser.id}</span>
+            <p className="text-xs text-zinc-500 mt-1">
+              {currentUser.position} • {currentUser.department} • <span className="font-mono text-zinc-700">{currentUser.id}</span>
+              {currentUser.isForeignWorker ? ` • Foreign Worker (${currentUser.nationality})` : ''}
             </p>
           </div>
         </div>
 
-        {/* Punch Clock Widget */}
-        <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex items-center space-x-4">
-          <div>
-            <div className="text-[11px] text-slate-500 uppercase font-medium">Daily Attendance</div>
-            <div className="text-xs font-semibold text-slate-800 flex items-center gap-1.5 mt-0.5">
-              <span className={`w-2 h-2 rounded-full ${isClockedIn ? 'bg-emerald-600' : 'bg-slate-400'}`}></span>
-              {isClockedIn ? `Clocked In (${clockInTime || '08:00 AM'})` : 'Not Clocked In'}
+        {/* Punch Clock Control */}
+        <div className="flex items-center justify-between md:justify-end gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-stone-100">
+          <div className="text-xs">
+            <div className="text-zinc-500">Today&apos;s attendance</div>
+            <div className="font-medium text-zinc-900 flex items-center gap-1.5 mt-0.5 tabular-nums">
+              <span className={`w-1.5 h-1.5 rounded-full ${isClockedIn ? 'bg-emerald-600' : 'bg-zinc-400'}`} />
+              {isClockedIn ? `Clocked in at ${clockInTime || 'Active'}` : 'Not clocked in'}
             </div>
           </div>
           <button
+            type="button"
             onClick={() => handlePunchClock(isClockedIn ? 'clock-out' : 'clock-in')}
-            className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors ${
+            className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors ${
               isClockedIn
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                : 'bg-accent-600 hover:bg-accent-700 text-white'
             }`}
           >
-            {isClockedIn ? 'Clock Out' : 'Clock In'}
+            {isClockedIn ? 'Clock out' : 'Clock in'}
           </button>
         </div>
       </div>
 
-
-      {/* Foreign Worker Compliance Alert Banner if applicable */}
+      {/* Foreign Worker Permit Notice */}
       {currentUser.isForeignWorker && (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-900">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-blue-100 text-blue-700 rounded-xl">
-              <ShieldCheck className="w-5 h-5" />
+        <div className="p-4 bg-white border border-stone-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="space-y-1">
+            <div className="font-semibold text-zinc-900 flex items-center gap-2">
+              <span>MoLVT Foreign Work Permit</span>
+              <Badge status={currentUser.workPermitStatus || 'Valid'} />
             </div>
-            <div>
-              <div className="font-bold text-sm text-blue-950 flex items-center gap-2">
-                <span>Cambodia MoLVT Foreign Work Permit Card</span>
-                {currentUser.workPermitStatus === 'Valid' && (
-                  <span className="text-[10px] px-2 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold">
-                    FWCMS Active
-                  </span>
-                )}
-                {currentUser.workPermitStatus === 'Expiring Soon' && (
-                  <span className="text-[10px] px-2 py-0.2 bg-amber-100 text-amber-900 rounded font-bold animate-pulse">
-                    Expiring Soon
-                  </span>
-                )}
-              </div>
-              <p className="text-slate-600 text-[11px] mt-0.5">
-                Card ID: <strong className="font-mono">{currentUser.workPermitNumber || 'FWCMS-PENDING'}</strong> &nbsp;|&nbsp;
-                Expires: <strong>{currentUser.workPermitExpiryDate || 'N/A'}</strong> &nbsp;|&nbsp;
-                Visa: <strong>{currentUser.visaType || 'EB Business'}</strong> (Exp: {currentUser.visaExpiryDate || 'N/A'})
-              </p>
-            </div>
+            <p className="text-zinc-600 tabular-nums">
+              Card ID: <span className="font-mono text-zinc-900">{currentUser.workPermitNumber || 'Pending'}</span> •
+              Expires: <span className="font-medium text-zinc-900">{currentUser.workPermitExpiryDate || 'N/A'}</span> •
+              Visa: <span className="font-medium text-zinc-900">{currentUser.visaType || 'EB Business'}</span> ({currentUser.visaExpiryDate || 'N/A'})
+            </p>
           </div>
-          <span className="text-[11px] text-blue-700 font-semibold px-2.5 py-1 bg-white rounded-lg border border-blue-200 shadow-2xs">
-            Cambodia Labour Law Arts. 261-265
-          </span>
+          <span className="text-zinc-500 shrink-0">Labour Law Arts. 261–265</span>
         </div>
       )}
 
-      {/* Leave Balances Strip (Cambodia Statutory Leaves) */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
+      {/* Statutory Leave Balances (Unified hairline ledger, zero rainbow boxes) */}
+      <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
+        <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900">My Statutory Leave Quotas & Balances</h3>
-            <p className="text-xs text-slate-500">Regulated by Cambodia Labour Law (Articles 166-171, Prakas 267)</p>
+            <h2 className="text-sm font-semibold text-zinc-900">Statutory leave balances</h2>
+            <p className="text-xs text-zinc-500 mt-0.5">Cambodia Labour Law Articles 166–182 &amp; Prakas 267</p>
           </div>
           <button
+            type="button"
             onClick={() => setIsApplyModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent-600 hover:bg-accent-700 text-white text-xs font-medium rounded-md transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Apply for Leave</span>
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Request leave</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-100">
-            <div className="text-xs font-semibold text-emerald-800">Annual Leave (Art. 166)</div>
-            <div className="text-2xl font-extrabold text-emerald-600 mt-1">
-              {currentUser.leaveBalance?.annual?.remaining || 15} <span className="text-xs font-medium text-emerald-700">days left</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-stone-200">
+          <div className="p-4">
+            <div className="text-xs font-medium text-zinc-500">Annual (Art. 166)</div>
+            <div className="text-2xl font-semibold text-zinc-900 tabular-nums mt-1">
+              {currentUser.leaveBalance?.annual?.remaining ?? 0}
+              <span className="text-xs font-normal text-zinc-500 ml-1">days left</span>
             </div>
-            <div className="text-[11px] text-emerald-700/80 mt-0.5">
-              {currentUser.leaveBalance?.annual?.used || 0} taken of {currentUser.leaveBalance?.annual?.total || 18} days
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-purple-50/50 border border-purple-100">
-            <div className="text-xs font-semibold text-purple-800">Special Leave (Prakas 267)</div>
-            <div className="text-2xl font-extrabold text-purple-600 mt-1">
-              {currentUser.leaveBalance?.special?.remaining ?? currentUser.leaveBalance?.casual?.remaining ?? 6} <span className="text-xs font-medium text-purple-700">days left</span>
-            </div>
-            <div className="text-[11px] text-purple-700/80 mt-0.5">
-              7 days/yr family events (marriage, birth, bereavement)
+            <div className="text-xs text-zinc-500 tabular-nums mt-1">
+              {currentUser.leaveBalance?.annual?.used ?? 0} of {currentUser.leaveBalance?.annual?.total ?? 18} used
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100">
-            <div className="text-xs font-semibold text-blue-800">Sick Leave (Prakas 084)</div>
-            <div className="text-2xl font-extrabold text-blue-600 mt-1">
-              {currentUser.leaveBalance?.sick?.remaining || 9} <span className="text-xs font-medium text-blue-700">days left</span>
+          <div className="p-4">
+            <div className="text-xs font-medium text-zinc-500">Special (Prakas 267)</div>
+            <div className="text-2xl font-semibold text-zinc-900 tabular-nums mt-1">
+              {currentUser.leaveBalance?.special?.remaining ?? currentUser.leaveBalance?.casual?.remaining ?? 0}
+              <span className="text-xs font-normal text-zinc-500 ml-1">days left</span>
             </div>
-            <div className="text-[11px] text-blue-700/80 mt-0.5">
-              {currentUser.leaveBalance?.sick?.used || 0} taken of {currentUser.leaveBalance?.sick?.total || 10} days
+            <div className="text-xs text-zinc-500 mt-1">7 days/yr family events</div>
+          </div>
+
+          <div className="p-4">
+            <div className="text-xs font-medium text-zinc-500">Sick (Prakas 084)</div>
+            <div className="text-2xl font-semibold text-zinc-900 tabular-nums mt-1">
+              {currentUser.leaveBalance?.sick?.remaining ?? 0}
+              <span className="text-xs font-normal text-zinc-500 ml-1">days left</span>
+            </div>
+            <div className="text-xs text-zinc-500 tabular-nums mt-1">
+              {currentUser.leaveBalance?.sick?.used ?? 0} of {currentUser.leaveBalance?.sick?.total ?? 10} used
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-100">
-            <div className="text-xs font-semibold text-amber-800">
-              {currentUser.gender === 'Female' ? 'Maternity Leave (Art. 182)' : 'Paternity Leave'}
+          <div className="p-4">
+            <div className="text-xs font-medium text-zinc-500">
+              {currentUser.gender === 'Female' ? 'Maternity (Art. 182)' : 'Paternity'}
             </div>
-            <div className="text-2xl font-extrabold text-amber-600 mt-1">
+            <div className="text-2xl font-semibold text-zinc-900 tabular-nums mt-1">
               {currentUser.gender === 'Female'
-                ? `${currentUser.leaveBalance?.maternity?.remaining || 90} days`
-                : `${currentUser.leaveBalance?.paternity?.remaining || 3} days`}
+                ? (currentUser.leaveBalance?.maternity?.remaining ?? 90)
+                : (currentUser.leaveBalance?.paternity?.remaining ?? 3)}
+              <span className="text-xs font-normal text-zinc-500 ml-1">days</span>
             </div>
-            <div className="text-[11px] text-amber-700/80 mt-0.5">
+            <div className="text-xs text-zinc-500 mt-1">
               {currentUser.gender === 'Female' ? '90 calendar days' : '3 days special leave'}
             </div>
           </div>
@@ -422,35 +402,32 @@ export const EmployeePortal: React.FC = () => {
 
       {/* Grid: My Leave History & My Payslips */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* My Leave Requests */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col justify-between">
+        <div className="bg-white rounded-lg border border-stone-200 overflow-hidden flex flex-col justify-between">
           <div>
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">My Leave Applications</h3>
-                <p className="text-xs text-slate-500">Track managerial approval status & history</p>
-              </div>
+            <div className="px-5 py-4 border-b border-stone-200">
+              <h3 className="text-sm font-semibold text-zinc-900">My leave requests</h3>
+              <p className="text-xs text-zinc-500 mt-0.5">Approval status and manager notes</p>
             </div>
 
             {myLeaves.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">No leave requests logged yet.</div>
+              <div className="p-8 text-center text-zinc-500 text-xs">No leave requests submitted yet.</div>
             ) : (
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+              <div className="divide-y divide-stone-100 max-h-72 overflow-y-auto">
                 {myLeaves.map(l => (
-                  <div key={l.id} className="p-4 hover:bg-slate-50 transition-colors flex items-center justify-between">
+                  <div key={l.id} className="px-5 py-3.5 hover:bg-stone-50/70 transition-colors flex items-start justify-between gap-4">
                     <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-xs text-slate-900">{l.leaveType}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-xs text-zinc-900">{l.leaveType}</span>
                         <Badge status={l.status} />
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {l.startDate} to {l.endDate} ({l.totalDays} day{l.totalDays > 1 ? 's' : ''})
+                      <div className="text-xs text-zinc-500 mt-1 tabular-nums">
+                        {l.startDate} to {l.endDate} ({l.totalDays} {l.totalDays === 1 ? 'day' : 'days'})
                       </div>
-                      <div className="text-[11px] text-slate-400 italic mt-0.5">"{l.reason}"</div>
+                      <div className="text-xs text-zinc-500 mt-0.5">{l.reason}</div>
                     </div>
                     {l.approverRemarks && (
-                      <div className="text-right text-[11px] text-emerald-700 font-medium">
-                        Approved: {l.approverRemarks}
+                      <div className="text-right text-xs text-zinc-600 shrink-0 max-w-[160px]">
+                        {l.approverRemarks}
                       </div>
                     )}
                   </div>

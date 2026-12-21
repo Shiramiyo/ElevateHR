@@ -16,10 +16,10 @@ const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Rep
 const EmployeePortal = lazy(() => import('./pages/EmployeePortal').then(m => ({ default: m.EmployeePortal })));
 
 const PageLoader: React.FC = () => (
-  <div className="p-12 flex items-center justify-center min-h-[320px]">
-    <div className="flex flex-col items-center space-y-3">
-      <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-      <p className="text-xs font-medium text-slate-500">Loading module...</p>
+  <div className="p-12 flex items-center justify-center min-h-[300px]">
+    <div className="flex items-center gap-2.5 text-xs text-zinc-500">
+      <div className="w-4 h-4 border-2 border-accent-600 border-t-transparent rounded-full animate-spin" />
+      <span>Loading...</span>
     </div>
   </div>
 );
@@ -86,9 +86,9 @@ const AppContent: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen w-screen bg-slate-950 flex flex-col items-center justify-center text-slate-300 space-y-3 font-sans">
-        <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs tracking-wide text-slate-400">Verifying cloud session...</p>
+      <div className="min-h-screen w-screen bg-stone-50 flex items-center justify-center text-zinc-500 gap-2.5 font-sans">
+        <div className="w-4 h-4 border-2 border-accent-600 border-t-transparent rounded-full animate-spin" />
+        <span className="text-xs">Verifying session...</span>
       </div>
     );
   }
@@ -98,7 +98,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen w-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="flex h-screen w-screen bg-stone-50 overflow-hidden font-sans">
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -109,12 +109,13 @@ const AppContent: React.FC = () => {
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Navbar
+          activeTab={activeTab}
           onRefreshAll={loadPendingCount}
           onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)}
         />
 
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 md:px-8">
+          <div className="max-w-6xl mx-auto">
             <Suspense fallback={<PageLoader />}>
               {renderActivePage()}
             </Suspense>

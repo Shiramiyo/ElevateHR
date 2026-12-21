@@ -3,8 +3,6 @@ import {
   Clock,
   ChevronDown,
   LogOut,
-  ShieldCheck,
-  Cloud,
   KeyRound,
   AlertCircle,
   CheckCircle2,
@@ -16,11 +14,23 @@ import { CloudHealthStatus } from '../types';
 import { Modal } from './Modal';
 
 interface NavbarProps {
+  activeTab?: string;
   onRefreshAll?: () => void;
   onToggleMobileMenu?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
+const TAB_TITLES: Record<string, string> = {
+  dashboard: 'Overview',
+  employees: 'Employees',
+  leaves: 'Leave Management',
+  payroll: 'Payroll',
+  attendance: 'Attendance',
+  documents: 'Documents',
+  reports: 'Reports',
+  portal: 'My Portal'
+};
+
+export const Navbar: React.FC<NavbarProps> = ({ activeTab = 'dashboard', onToggleMobileMenu }) => {
   const { currentUser, role, isClockedIn, setIsClockedIn, clockInTime, setClockInTime, logout } = useAuth();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [health, setHealth] = useState<CloudHealthStatus | null>(null);
@@ -89,126 +99,116 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-slate-200/90 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-        {/* Mobile Hamburger & Cloud Status Badge */}
-        <div className="flex items-center space-x-3">
+      <header className="h-14 bg-white border-b border-stone-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-30">
+        {/* Left: Mobile Menu + Current Workspace Section */}
+        <div className="flex items-center gap-3">
           {onToggleMobileMenu && (
             <button
+              type="button"
               onClick={onToggleMobileMenu}
-              className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors border border-slate-200"
-              title="Open Navigation Menu"
+              className="md:hidden p-1.5 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-stone-100 border border-stone-200"
+              aria-label="Open navigation menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
           )}
 
-          <div className="flex items-center space-x-2.5">
-            <img src="/ElevateHR.png" alt="ElevateHR" className="w-7 h-7 object-contain rounded-md" />
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-200">
-              ElevateHR Cloud
-            </span>
-            {health && (
-              <span
-                className={`hidden lg:inline-flex items-center space-x-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md border ${
-                  isCloudDb
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}
-                title={`Database: ${health.database.provider} (${health.database.latencyMs}ms) | Storage: ${health.storage.provider}`}
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                <span>
-                  {isCloudDb ? 'PostgreSQL Cloud' : 'Local Dev DB'}
-                  {isCloudStorage ? ' • Cloud Storage' : ''}
-                </span>
+          <span className="text-sm font-semibold text-zinc-900">
+            {TAB_TITLES[activeTab] || 'Overview'}
+          </span>
+
+          {health && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-zinc-500 pl-3 border-l border-stone-200"
+              title={`Database: ${health.database.provider} (${health.database.latencyMs}ms) | Storage: ${health.storage.provider}`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${isCloudDb ? 'bg-emerald-600' : 'bg-amber-500'}`} />
+              <span>
+                {isCloudDb ? 'PostgreSQL' : 'Local DB'}
+                {isCloudStorage ? ' / Storage' : ''}
               </span>
-            )}
-          </div>
+            </span>
+          )}
         </div>
 
-        {/* Right Controls: Punch Clock & Authenticated Profile */}
-        <div className="flex items-center space-x-3">
+        {/* Right: Punch Clock & Account */}
+        <div className="flex items-center gap-2.5">
           <button
+            type="button"
             onClick={handleClockToggle}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors tabular-nums ${
               isClockedIn
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                ? 'bg-accent-50 border-accent-200 text-accent-700 hover:bg-accent-100'
+                : 'bg-white border-stone-200 text-zinc-700 hover:bg-stone-50'
             }`}
-            title="Toggle Daily Attendance Clock In / Out"
+            title="Toggle daily attendance clock in or out"
           >
-            <Clock className={`w-3.5 h-3.5 ${isClockedIn ? 'text-emerald-700' : 'text-slate-400'}`} />
+            <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">
-              {isClockedIn ? `In (${clockInTime || 'Active'})` : 'Clock In'}
+              {isClockedIn ? `Clocked in ${clockInTime || ''}` : 'Clock in'}
             </span>
-            <span className="sm:hidden">
-              {isClockedIn ? 'In' : 'Clock'}
-            </span>
+            <span className="sm:hidden">{isClockedIn ? 'In' : 'Clock'}</span>
           </button>
 
-          {/* Authenticated User Profile Menu */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center space-x-2 p-1.5 sm:pr-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors text-left"
+              className="flex items-center gap-2 py-1 pl-1.5 pr-2.5 rounded-md border border-stone-200 bg-white hover:bg-stone-50 transition-colors text-left"
             >
               {currentUser?.avatar ? (
                 <img
                   src={currentUser.avatar}
                   alt={currentUser.firstName}
-                  className="w-8 h-8 rounded-lg object-cover border border-slate-200"
+                  className="w-6 h-6 rounded object-cover"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
+                <div className="w-6 h-6 rounded bg-stone-200 text-zinc-800 flex items-center justify-center font-semibold text-xs">
                   {currentUser ? currentUser.firstName[0] : 'U'}
                 </div>
               )}
-              <div className="hidden md:block leading-tight">
-                <div className="text-xs font-semibold text-slate-900">
-                  {currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : 'User'}
-                </div>
-                <div className="text-[10px] text-slate-500 capitalize">
-                  {role} • {currentUser?.department || 'Operations'}
-                </div>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <span className="hidden md:inline text-xs font-medium text-zinc-900">
+                {currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : 'Account'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
             </button>
 
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50">
-                <div className="px-4 py-2.5 border-b border-slate-100 space-y-1">
-                  <div className="text-xs font-bold text-slate-900">
+              <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-lg shadow-lg border border-stone-200 py-1.5 z-50">
+                <div className="px-3.5 py-2 border-b border-stone-100">
+                  <div className="text-xs font-semibold text-zinc-900">
                     {currentUser?.firstName} {currentUser?.lastName}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">{currentUser?.email}</div>
-                  <div className="inline-flex items-center space-x-1 text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mt-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    <span>Role: {role}</span>
+                  <div className="text-xs text-zinc-500 truncate mt-0.5">{currentUser?.email}</div>
+                  <div className="text-xs text-zinc-500 capitalize mt-1">
+                    {role === 'admin' ? 'HR Administrator' : role} • {currentUser?.department}
                   </div>
                 </div>
 
-                <div className="p-2 space-y-1.5">
+                <div className="p-1.5 space-y-0.5">
                   <button
+                    type="button"
                     onClick={() => {
                       setShowProfileMenu(false);
                       setPwError('');
                       setPwSuccess('');
                       setIsPasswordModalOpen(true);
                     }}
-                    className="w-full flex items-center justify-center space-x-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-100 rounded-md transition-colors"
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Change Password</span>
+                    <KeyRound className="w-3.5 h-3.5 text-zinc-500" />
+                    <span>Change password</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setShowProfileMenu(false);
                       logout();
                     }}
-                    className="w-full flex items-center justify-center space-x-2 px-3 py-2 text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors border border-rose-200/60"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-md transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
+                    <span>Sign out</span>
                   </button>
                 </div>
               </div>
@@ -217,77 +217,76 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu }) => {
         </div>
       </header>
 
-      {/* Change Password Modal */}
       <Modal
         isOpen={isPasswordModalOpen}
         onClose={() => setIsPasswordModalOpen(false)}
-        title="Change Account Password"
-        subtitle="Update your password securely (stored with bcrypt hashing)"
+        title="Change password"
+        subtitle="Use at least 8 characters. Your password is stored with bcrypt hashing."
         maxWidth="md"
       >
         <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
           {pwError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-md text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{pwError}</span>
             </div>
           )}
           {pwSuccess && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
+            <div className="p-3 bg-accent-50 border border-accent-200 text-accent-700 rounded-md text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{pwSuccess}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Current Password *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Current password</label>
             <input
               required
               type="password"
               value={currentPassword}
               onChange={e => setCurrentPassword(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">New Password (min 8 chars) *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">New password</label>
             <input
               required
               minLength={8}
               type="password"
               value={newPassword}
               onChange={e => setNewPassword(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Confirm new password</label>
             <input
               required
               minLength={8}
               type="password"
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600"
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-stone-200">
             <button
               type="button"
               onClick={() => setIsPasswordModalOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-100 rounded-md border border-stone-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pwSaving}
-              className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl"
+              className="px-4 py-2 text-xs font-medium text-white bg-accent-600 hover:bg-accent-700 disabled:opacity-60 rounded-md"
             >
-              {pwSaving ? 'Updating...' : 'Update Password'}
+              {pwSaving ? 'Updating...' : 'Update password'}
             </button>
           </div>
         </form>

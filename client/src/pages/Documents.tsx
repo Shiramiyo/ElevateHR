@@ -1,18 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  FileText,
-  Upload,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Download,
-  Filter,
-  ShieldCheck,
-  Search,
-  FileCheck,
-  FileSpreadsheet,
-  Trash2
-} from 'lucide-react';
+import { FileText, Upload, Download, Search, Trash2 } from 'lucide-react';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { DocumentItem, Employee } from '../types';
@@ -27,7 +14,6 @@ export const Documents: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  // Upload Modal State
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [uploadData, setUploadData] = useState({
     employeeId: '',
@@ -99,7 +85,7 @@ export const Documents: React.FC = () => {
       console.error('Download error, falling back to metadata receipt:', err);
     }
 
-    const content = `ELEVATE HR ENTERPRISE COMPLIANCE ARCHIVE\n=========================================\nDocument ID: ${doc.id}\nDocument Type: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${doc.employeeName} (${doc.employeeId})\nCategory: ${doc.category}\nStatus: ${doc.status}\nVerified By: ${doc.verifiedBy || 'Pending'}\nUploaded Date: ${doc.uploadedAt}\n`;
+    const content = `ELEVATE HR COMPLIANCE RECORD\n============================\nDocument ID: ${doc.id}\nType: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${doc.employeeName} (${doc.employeeId})\nCategory: ${doc.category}\nStatus: ${doc.status}\nVerified By: ${doc.verifiedBy || 'Pending'}\nUploaded: ${doc.uploadedAt}\n`;
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -126,8 +112,8 @@ export const Documents: React.FC = () => {
         fileData: ''
       });
       fetchDocuments();
-    } catch (err) {
-      console.error('Failed to upload document:', err);
+    } catch (err: any) {
+      alert(err.message || 'Failed to upload document');
     }
   };
 
@@ -146,167 +132,162 @@ export const Documents: React.FC = () => {
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Compliance & Document Repository</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Manage NSSF cards, National IDs/Passports, employment contracts, and employee resumes
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Compliance documents</h1>
+          <p className="text-xs text-zinc-500 mt-1">
+            NSSF cards, passports, work permits, and contracts stored in private cloud storage.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsUploadModalOpen(true)}
-          className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md shadow-emerald-700/20 transition-all self-start md:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent-600 hover:bg-accent-700 text-white text-xs font-medium rounded-md transition-colors self-start sm:self-auto"
         >
-          <Upload className="w-4 h-4" />
-          <span>Upload New Document</span>
+          <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span>Upload document</span>
         </button>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search documents by employee, title, or filename..."
+            placeholder="Search by employee, document type, or file name..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-md text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600"
           />
         </div>
 
-        <div className="flex items-center space-x-2">
-          <span className="text-xs font-medium text-slate-500">Category:</span>
-          <select
-            value={selectedCategory}
-            onChange={e => setSelectedCategory(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none"
-          >
-            {categories.map(c => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={selectedCategory}
+          onChange={e => setSelectedCategory(e.target.value)}
+          className="bg-white border border-stone-200 rounded-md px-3 py-2 text-xs font-medium text-zinc-700 focus:outline-none focus:border-accent-600"
+        >
+          {categories.map(c => (
+            <option key={c} value={c}>
+              {c === 'All' ? 'All categories' : c}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* Documents Grid */}
-      {loading ? (
-        <div className="p-12 text-center text-slate-400 text-xs">Loading documents...</div>
-      ) : filteredDocs.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 text-xs">No documents found.</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredDocs.map(doc => (
-            <div
-              key={doc.id}
-              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <div className="p-2.5 rounded-xl bg-slate-100 text-slate-700">
-                    <FileText className="w-6 h-6 text-emerald-600" />
-                  </div>
-                  <Badge status={doc.status} />
-                </div>
-
-                <div className="mt-4">
-                  <h4 className="text-sm font-bold text-slate-900 leading-snug">{doc.docType}</h4>
-                  <p className="text-xs text-slate-500 font-mono mt-0.5 truncate">{doc.fileName}</p>
-                </div>
-
-                <div className="mt-3 pt-3 border-t border-slate-100 text-xs space-y-1 text-slate-600">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Employee:</span>
-                    <span className="font-semibold">{doc.employeeName}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Category:</span>
-                    <span>{doc.category}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Uploaded:</span>
-                    <span>{doc.uploadedAt} ({doc.fileSize})</span>
-                  </div>
-                  {doc.verifiedBy && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
-                      <span>Verified By:</span>
-                      <span>{doc.verifiedBy}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <span className="text-[10px] text-slate-400 font-mono">{doc.id}</span>
-                  {doc.storagePath && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-medium">
-                      Cloud Storage
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center space-x-1.5">
-                  {doc.status === 'Pending Verification' && (
-                    <>
-                      <button
-                        onClick={() => handleVerify(doc.id, 'Verified')}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-2xs"
-                        title="Verify document authenticity"
-                      >
-                        Verify
-                      </button>
-                      <button
-                        onClick={() => handleVerify(doc.id, 'Rejected')}
-                        className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold border border-rose-200"
-                        title="Reject document"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-                  <button
-                    onClick={() => handleDownload(doc)}
-                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                    title="Download document file"
-                  >
-                    <Download className="w-4 h-4 text-emerald-600" />
-                  </button>
-                  {role === 'admin' && (
-                    <button
-                      onClick={() => handleDeleteDocument(doc)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                      title="Delete document from database and cloud storage"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Documents Table */}
+      <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
+        {loading ? (
+          <div className="p-12 text-center text-zinc-500 text-xs">Loading documents...</div>
+        ) : filteredDocs.length === 0 ? (
+          <div className="p-12 text-center text-zinc-500 text-xs">No documents match your filter.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-stone-50 text-zinc-500 border-b border-stone-200">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Document</th>
+                  <th className="px-4 py-3 font-medium">Employee</th>
+                  <th className="px-4 py-3 font-medium">Category</th>
+                  <th className="px-4 py-3 font-medium">Uploaded</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {filteredDocs.map(doc => (
+                  <tr key={doc.id} className="hover:bg-stone-50/70 transition-colors">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-start gap-2.5">
+                        <FileText className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.75} />
+                        <div className="min-w-0">
+                          <div className="font-medium text-zinc-900">{doc.docType}</div>
+                          <div className="text-zinc-500 font-mono truncate max-w-xs">
+                            {doc.fileName}
+                            {doc.storagePath && <span className="ml-2 text-accent-600 font-sans">• Cloud bucket</span>}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="font-medium text-zinc-900">{doc.employeeName}</div>
+                      <div className="text-zinc-500 font-mono">{doc.employeeId}</div>
+                    </td>
+                    <td className="px-4 py-3.5 text-zinc-700">{doc.category}</td>
+                    <td className="px-4 py-3.5 text-zinc-600 tabular-nums">
+                      <div>{doc.uploadedAt}</div>
+                      <div className="text-zinc-400">{doc.fileSize}</div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Badge status={doc.status} />
+                      {doc.verifiedBy && (
+                        <div className="text-zinc-400 mt-1">by {doc.verifiedBy}</div>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {doc.status === 'Pending Verification' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleVerify(doc.id, 'Verified')}
+                              className="px-2.5 py-1 bg-accent-600 hover:bg-accent-700 text-white rounded-md font-medium transition-colors"
+                            >
+                              Verify
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleVerify(doc.id, 'Rejected')}
+                              className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 rounded-md font-medium border border-stone-200"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc)}
+                          className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-stone-100 rounded-md transition-colors"
+                          title="Download file"
+                        >
+                          <Download className="w-4 h-4" />
+                        </button>
+                        {role === 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDocument(doc)}
+                            className="p-1.5 text-zinc-400 hover:text-rose-700 hover:bg-rose-50 rounded-md transition-colors"
+                            title="Delete document"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Upload Document Modal */}
       <Modal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
-        title="Upload Compliance Document"
-        subtitle="Attach ID, NSSF card, employment contract, or certificates"
+        title="Upload compliance document"
+        subtitle="Files upload directly to your private Supabase Storage bucket."
         maxWidth="md"
       >
         <form onSubmit={handleUploadSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Select Employee *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">Employee</label>
             <select
               value={uploadData.employeeId}
               onChange={e => setUploadData({ ...uploadData, employeeId: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none font-semibold text-slate-700"
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:border-accent-600"
             >
               {employees.map(emp => (
                 <option key={emp.id} value={emp.id}>
@@ -316,41 +297,42 @@ export const Documents: React.FC = () => {
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Document Type *</label>
-            <select
-              value={uploadData.docType}
-              onChange={e => setUploadData({ ...uploadData, docType: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none font-semibold text-slate-800"
-            >
-              <option value="Foreign Work Permit (MoLVT / FWCMS)">Foreign Work Permit (MoLVT / FWCMS Card)</option>
-              <option value="Passport & EB Visa">Passport & Cambodia EB Visa</option>
-              <option value="NSSF Card">NSSF Member Card (Cambodia)</option>
-              <option value="National ID / Passport">National ID Card / Resident Card</option>
-              <option value="Employment Contract">Employment Contract (FDC / UDC)</option>
-              <option value="CV / Resume">CV / Resume</option>
-              <option value="Certificate">Degree / Professional Certificate</option>
-              <option value="Other Document">Other Compliance Document</option>
-            </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1">Document type</label>
+              <select
+                value={uploadData.docType}
+                onChange={e => setUploadData({ ...uploadData, docType: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:border-accent-600"
+              >
+                <option value="Foreign Work Permit (MoLVT / FWCMS)">Foreign Work Permit (MoLVT)</option>
+                <option value="Passport & EB Visa">Passport &amp; EB Visa</option>
+                <option value="NSSF Card">NSSF Member Card</option>
+                <option value="National ID / Passport">National ID Card</option>
+                <option value="Employment Contract">Employment Contract</option>
+                <option value="CV / Resume">CV / Resume</option>
+                <option value="Certificate">Certificate</option>
+                <option value="Other Document">Other Document</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1">Category</label>
+              <select
+                value={uploadData.category}
+                onChange={e => setUploadData({ ...uploadData, category: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:border-accent-600"
+              >
+                <option value="Work Permit & Visas">Work Permit &amp; Visas</option>
+                <option value="Identification">Identification</option>
+                <option value="Legal">Legal</option>
+                <option value="Career">Career</option>
+                <option value="General">General</option>
+              </select>
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Document Category *</label>
-            <select
-              value={uploadData.category}
-              onChange={e => setUploadData({ ...uploadData, category: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none"
-            >
-              <option value="Work Permit & Visas">Work Permit & Visas</option>
-              <option value="Identification">Identification</option>
-              <option value="Legal">Legal</option>
-              <option value="Career">Career</option>
-              <option value="General">General</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Choose File (.pdf, .jpg, .png)</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">File (.pdf, image, .docx, .xlsx)</label>
             <input
               type="file"
               accept=".pdf,image/*,.docx,.xlsx"
@@ -368,35 +350,35 @@ export const Documents: React.FC = () => {
                 };
                 reader.readAsDataURL(file);
               }}
-              className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+              className="w-full text-xs text-zinc-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-stone-200 file:text-xs file:font-medium file:bg-stone-50 file:text-zinc-800 hover:file:bg-stone-100 cursor-pointer"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Document Display Name *</label>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">File display name</label>
             <input
               required
               type="text"
               placeholder="e.g. Darith_Sok_NSSF_2026.pdf"
               value={uploadData.fileName}
               onChange={e => setUploadData({ ...uploadData, fileName: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none"
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-md focus:outline-none focus:border-accent-600"
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-stone-200">
             <button
               type="button"
               onClick={() => setIsUploadModalOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+              className="px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-100 rounded-md border border-stone-200"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-700/20"
+              className="px-4 py-2 text-xs font-medium text-white bg-accent-600 hover:bg-accent-700 rounded-md"
             >
-              Upload & Save
+              Upload &amp; save
             </button>
           </div>
         </form>

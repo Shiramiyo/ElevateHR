@@ -1,16 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  BarChart3,
-  FileSpreadsheet,
-  FileText,
-  Download,
-  Calendar,
-  Users,
-  Receipt,
-  CalendarCheck2,
-  Clock,
-  CheckCircle2
-} from 'lucide-react';
+import { FileSpreadsheet, FileText, Users, Receipt, CalendarCheck2, Clock } from 'lucide-react';
 import { api } from '../services/api';
 import { exportService } from '../services/exportService';
 import { pdfService } from '../services/pdfService';
@@ -48,186 +37,188 @@ export const Reports: React.FC = () => {
 
   const latestRun = payrollRuns[0];
   const approvedLeavesCount = leaves.filter(l => l.status === 'Approved').length;
-  const leaveApprovalRate = leaves.length > 0 ? `${((approvedLeavesCount / leaves.length) * 100).toFixed(0)}% Approved` : '100% Approved';
-
+  const leaveApprovalRate = leaves.length > 0 ? `${Math.round((approvedLeavesCount / leaves.length) * 100)}%` : '—';
   const onTimeAttendance = attendance.filter(a => a.status === 'Present').length;
-  const punctualityRate = attendance.length > 0 ? `${((onTimeAttendance / attendance.length) * 100).toFixed(1)}% On-time` : '100.0% On-time';
+  const punctualityRate = attendance.length > 0 ? `${((onTimeAttendance / attendance.length) * 100).toFixed(1)}%` : '—';
+
+  if (loading) {
+    return <div className="py-16 text-center text-xs text-zinc-500">Loading report datasets...</div>;
+  }
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Exportable Reports & Analytics</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Generate compliant PDF summaries and Excel workbooks for finance, management, and audit
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Reports &amp; exports</h1>
+        <p className="text-xs text-zinc-500 mt-1">
+          Download structured Excel workbooks and PDF summaries for finance, compliance, and audit review.
         </p>
       </div>
 
-      {/* Reports Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Report 1: Employee Directory */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Employee Roster */}
+        <div className="bg-white rounded-lg p-5 border border-stone-200 flex flex-col justify-between">
           <div>
-            <div className="flex items-center space-x-3">
-              <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-                <Users className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Employee Master Roster</h3>
-                <p className="text-xs text-slate-500">Complete workforce directory with positions & contacts</p>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <Users className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-zinc-900">Employee master roster</h2>
             </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Directory with positions, contracts, NSSF numbers, work permits, and leave balances.
+            </p>
 
-            <div className="mt-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600">
+            <dl className="mt-4 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span>Total Active Headcount:</span>
-                <span className="font-bold text-slate-900">{employees.length} employees</span>
+                <dt className="text-zinc-500">Total records</dt>
+                <dd className="font-medium text-zinc-900 tabular-nums">{employees.length} employees</dd>
               </div>
               <div className="flex justify-between">
-                <span>Fields Included:</span>
-                <span>ID, Dept, Position, Contract, NSSF, Salary</span>
+                <dt className="text-zinc-500">Columns</dt>
+                <dd className="text-zinc-700">ID, Dept, Role, Contract, NSSF, Salary</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center space-x-3">
+          <div className="mt-5 pt-4 border-t border-stone-100 flex items-center gap-2">
             <button
+              type="button"
               onClick={() => exportService.exportEmployeesToExcel(employees)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-white hover:bg-stone-50 text-zinc-800 text-xs font-medium rounded-md border border-stone-200 transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Export Excel (.xlsx)</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Export Excel</span>
             </button>
             <button
+              type="button"
               onClick={() => pdfService.generateEmployeeRosterPDF(employees)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-md transition-colors"
             >
-              <FileText className="w-4 h-4 text-emerald-400" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Export PDF</span>
             </button>
           </div>
         </div>
 
-        {/* Report 2: Payroll Summary */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        {/* Payroll Summary */}
+        <div className="bg-white rounded-lg p-5 border border-stone-200 flex flex-col justify-between">
           <div>
-            <div className="flex items-center space-x-3">
-              <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
-                <Receipt className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Monthly Payroll & Tax Summary</h3>
-                <p className="text-xs text-slate-500">Gross compensation, salary tax withholdings, and NSSF</p>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <Receipt className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-zinc-900">Payroll &amp; tax summary</h2>
             </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Gross compensation, progressive tax withholdings, NSSF contributions, and net disbursement.
+            </p>
 
-            <div className="mt-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600">
+            <dl className="mt-4 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span>Latest Cycle:</span>
-                <span className="font-bold text-slate-900">{latestRun ? latestRun.monthLabel : 'No runs finalized yet'}</span>
+                <dt className="text-zinc-500">Latest cycle</dt>
+                <dd className="font-medium text-zinc-900">{latestRun ? latestRun.monthLabel : 'No finalized runs'}</dd>
               </div>
               <div className="flex justify-between">
-                <span>Net Total Disbursement:</span>
-                <span className="font-bold text-emerald-600">${latestRun ? latestRun.totalNet.toLocaleString() : '0.00'}</span>
+                <dt className="text-zinc-500">Net disbursement</dt>
+                <dd className="font-mono font-semibold text-accent-600 tabular-nums">
+                  ${latestRun ? latestRun.totalNet.toLocaleString() : '0.00'}
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center space-x-3">
+          <div className="mt-5 pt-4 border-t border-stone-100 flex items-center gap-2">
             <button
+              type="button"
               disabled={!latestRun}
               onClick={() => latestRun && exportService.exportPayrollToExcel(latestRun)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-white hover:bg-stone-50 disabled:opacity-50 text-zinc-800 text-xs font-medium rounded-md border border-stone-200 transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Export Excel (.xlsx)</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Export Excel</span>
             </button>
             <button
+              type="button"
               disabled={!latestRun}
               onClick={() => latestRun && pdfService.generatePayrollSummaryPDF(latestRun)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium rounded-md transition-colors"
             >
-              <FileText className="w-4 h-4 text-emerald-400" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Export PDF</span>
             </button>
           </div>
         </div>
 
-        {/* Report 3: Leave & Absence */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        {/* Leave Records */}
+        <div className="bg-white rounded-lg p-5 border border-stone-200 flex flex-col justify-between">
           <div>
-            <div className="flex items-center space-x-3">
-              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-                <CalendarCheck2 className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Leave & Absence Records</h3>
-                <p className="text-xs text-slate-500">Historical leave applications, approvals, and day counts</p>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <CalendarCheck2 className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-zinc-900">Leave &amp; absence ledger</h2>
             </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Submitted requests, approval decisions, reviewer remarks, and day totals.
+            </p>
 
-            <div className="mt-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600">
+            <dl className="mt-4 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span>Total Applications Logged:</span>
-                <span className="font-bold text-slate-900">{leaves.length} records</span>
+                <dt className="text-zinc-500">Logged applications</dt>
+                <dd className="font-medium text-zinc-900 tabular-nums">{leaves.length} records</dd>
               </div>
               <div className="flex justify-between">
-                <span>Approval Rate:</span>
-                <span className="font-bold text-blue-600">{leaveApprovalRate}</span>
+                <dt className="text-zinc-500">Approval rate</dt>
+                <dd className="font-medium text-zinc-900 tabular-nums">{leaveApprovalRate}</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center space-x-3">
+          <div className="mt-5 pt-4 border-t border-stone-100 flex items-center gap-2">
             <button
+              type="button"
               onClick={() => exportService.exportLeavesToExcel(leaves)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-white hover:bg-stone-50 text-zinc-800 text-xs font-medium rounded-md border border-stone-200 transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Export Excel (.xlsx)</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Export Excel</span>
             </button>
             <button
+              type="button"
               onClick={() => pdfService.generateLeaveReportPDF(leaves)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-md transition-colors"
             >
-              <FileText className="w-4 h-4 text-emerald-400" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Export PDF</span>
             </button>
           </div>
         </div>
 
-        {/* Report 4: Attendance & Time */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        {/* Attendance Log */}
+        <div className="bg-white rounded-lg p-5 border border-stone-200 flex flex-col justify-between">
           <div>
-            <div className="flex items-center space-x-3">
-              <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Attendance Log & Hours</h3>
-                <p className="text-xs text-slate-500">Daily punch records, punctuality rates, and hours worked</p>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-zinc-500" strokeWidth={1.75} />
+              <h2 className="text-sm font-semibold text-zinc-900">Attendance &amp; hours</h2>
             </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Clock-in/out timestamps, daily hours worked, and remote vs. office breakdown.
+            </p>
 
-            <div className="mt-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600">
+            <dl className="mt-4 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span>Punctuality Benchmark:</span>
-                <span className="font-bold text-slate-900">{punctualityRate}</span>
+                <dt className="text-zinc-500">On-time punctuality</dt>
+                <dd className="font-medium text-zinc-900 tabular-nums">{punctualityRate}</dd>
               </div>
               <div className="flex justify-between">
-                <span>Standard Shift:</span>
-                <span>8:00 AM - 5:00 PM</span>
+                <dt className="text-zinc-500">Standard shift</dt>
+                <dd className="text-zinc-700 tabular-nums">08:00 – 17:00</dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-100">
+          <div className="mt-5 pt-4 border-t border-stone-100">
             <button
+              type="button"
               onClick={() => exportService.exportAttendanceToExcel(attendance)}
-              className="w-full flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 bg-white hover:bg-stone-50 text-zinc-800 text-xs font-medium rounded-md border border-stone-200 transition-colors"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Export Excel Log (.xlsx)</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Export Excel log</span>
             </button>
           </div>
         </div>

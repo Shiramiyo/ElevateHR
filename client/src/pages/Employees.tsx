@@ -282,10 +282,10 @@ export const Employees: React.FC = () => {
   const departments = ['All', 'Human Resources', 'Engineering', 'Design', 'Finance', 'Marketing', 'Quality Assurance'];
   const statuses = ['All', 'Active', 'Probation', 'Archived'];
   const originFilters = [
-    { value: 'All', label: 'All Workforce' },
-    { value: 'Cambodian', label: '🇰🇭 Cambodian Nationals' },
-    { value: 'Foreign', label: '🌐 Foreign Workers (Expats)' },
-    { value: 'ExpiringPermits', label: '⚠️ Permits Expiring Soon' },
+    { value: 'All', label: 'All nationalities' },
+    { value: 'Cambodian', label: 'Cambodian nationals' },
+    { value: 'Foreign', label: 'Foreign workers' },
+    { value: 'ExpiringPermits', label: 'Expiring permits' },
   ];
 
   const expiringPermitsCount = employees.filter(e => e.isForeignWorker && (e.workPermitStatus === 'Expiring Soon' || e.workPermitStatus === 'Expired')).length;
@@ -293,203 +293,189 @@ export const Employees: React.FC = () => {
   return (
     <div className="space-y-6 pb-12">
       {/* Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Employee Directory & Compliance</h1>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-semibold text-zinc-900 tracking-tight">Employees</h1>
             {expiringPermitsCount > 0 && (
-              <span className="px-2.5 py-0.5 bg-amber-50 text-amber-800 text-xs font-bold rounded-full border border-amber-300 flex items-center gap-1 shadow-2xs">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                {expiringPermitsCount} Work Permit{expiringPermitsCount > 1 ? 's' : ''} Expiring
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-50 text-amber-900 text-xs font-medium rounded-md border border-amber-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {expiringPermitsCount} permit{expiringPermitsCount > 1 ? 's' : ''} expiring
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Centralized employee lifecycle management with MoLVT Work Permits, NSSF, and Cambodia Labour Law compliance
+          <p className="text-xs text-zinc-500 mt-1">
+            Staff records, employment contracts, NSSF numbers, and MoLVT foreign work permit tracking.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => exportService.exportEmployeesToExcel(employees)}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-zinc-700 text-xs font-medium rounded-md border border-stone-200 transition-colors"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Export Excel</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.75} />
+            <span>Excel</span>
           </button>
           <button
+            type="button"
             onClick={() => pdfService.generateEmployeeRosterPDF(employees)}
-            className="flex items-center space-x-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-zinc-700 text-xs font-medium rounded-md border border-stone-200 transition-colors"
           >
-            <FileText className="w-4 h-4 text-rose-600" />
-            <span>Export PDF</span>
+            <FileText className="w-3.5 h-3.5 text-zinc-500" strokeWidth={1.75} />
+            <span>PDF</span>
           </button>
           <button
+            type="button"
             onClick={handleOpenAdd}
-            className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md shadow-emerald-700/20 transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent-600 hover:bg-accent-700 text-white text-xs font-medium rounded-md transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add New Employee</span>
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Add employee</span>
           </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by name, ID, position, nationality, work permit..."
+            placeholder="Search by name, ID, position, nationality, or work permit..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-md text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-accent-600/20 focus:border-accent-600"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {/* Origin / Work Permit Filter */}
-          <div className="flex items-center space-x-1 text-xs">
-            <select
-              value={selectedOrigin}
-              onChange={e => setSelectedOrigin(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              {originFilters.map(o => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedOrigin}
+            onChange={e => setSelectedOrigin(e.target.value)}
+            className="bg-white border border-stone-200 rounded-md px-3 py-2 text-xs font-medium text-zinc-700 focus:outline-none focus:border-accent-600"
+          >
+            {originFilters.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
 
-          <div className="flex items-center space-x-1 text-xs">
-            <select
-              value={selectedDept}
-              onChange={e => setSelectedDept(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              {departments.map(d => (
-                <option key={d} value={d}>
-                  {d === 'All' ? 'All Departments' : d}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={selectedDept}
+            onChange={e => setSelectedDept(e.target.value)}
+            className="bg-white border border-stone-200 rounded-md px-3 py-2 text-xs font-medium text-zinc-700 focus:outline-none focus:border-accent-600"
+          >
+            {departments.map(d => (
+              <option key={d} value={d}>
+                {d === 'All' ? 'All departments' : d}
+              </option>
+            ))}
+          </select>
 
-          <div className="flex items-center space-x-1 text-xs">
-            <select
-              value={selectedStatus}
-              onChange={e => setSelectedStatus(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              {statuses.map(s => (
-                <option key={s} value={s}>
-                  {s === 'All' ? 'All Statuses' : s}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={selectedStatus}
+            onChange={e => setSelectedStatus(e.target.value)}
+            className="bg-white border border-stone-200 rounded-md px-3 py-2 text-xs font-medium text-zinc-700 focus:outline-none focus:border-accent-600"
+          >
+            {statuses.map(s => (
+              <option key={s} value={s}>
+                {s === 'All' ? 'All statuses' : s}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {/* Employees Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">Loading employee records...</div>
+          <div className="p-12 text-center text-zinc-500 text-xs">Loading employee records...</div>
         ) : employees.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs">No employees found matching criteria.</div>
+          <div className="p-12 text-center text-zinc-500 text-xs">No employees match the current filters.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-stone-50 text-zinc-500 border-b border-stone-200">
                 <tr>
-                  <th className="px-6 py-3.5">Employee & Photo</th>
-                  <th className="px-6 py-3.5">Role & Position</th>
-                  <th className="px-6 py-3.5">Nationality & Work Permit</th>
-                  <th className="px-6 py-3.5">Department</th>
-                  <th className="px-6 py-3.5">Salary (USD)</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-5 py-3 font-medium">Employee</th>
+                  <th className="px-4 py-3 font-medium">Role &amp; position</th>
+                  <th className="px-4 py-3 font-medium">Nationality &amp; permit</th>
+                  <th className="px-4 py-3 font-medium">Department</th>
+                  <th className="px-4 py-3 font-medium text-right">Base salary</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {employees.map(emp => (
-                  <tr key={emp.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center space-x-3">
+                  <tr key={emp.id} className="hover:bg-stone-50/70 transition-colors">
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
                         {emp.avatar ? (
                           <img
                             src={emp.avatar}
                             alt={`${emp.firstName} ${emp.lastName}`}
-                            className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-2xs"
+                            className="w-8 h-8 rounded-md object-cover border border-stone-200"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs border border-slate-200">
+                          <div className="w-8 h-8 rounded-md bg-stone-100 text-zinc-700 font-semibold flex items-center justify-center text-xs border border-stone-200">
                             {emp.firstName[0]}
                             {emp.lastName[0]}
                           </div>
                         )}
                         <div>
-                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <div className="font-medium text-zinc-900 flex items-center gap-1.5">
                             <span>{emp.firstName} {emp.lastName}</span>
                             {emp.isForeignWorker && (
-                              <span className="text-[10px] px-1.5 py-0.2 bg-blue-50 text-blue-700 rounded border border-blue-200 font-semibold" title="Foreign Worker / Expatriate">
+                              <span className="text-[11px] px-1.5 py-0.5 bg-stone-100 text-zinc-700 rounded border border-stone-200 font-normal">
                                 Expat
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-400 font-mono">{emp.id}</div>
+                          <div className="text-zinc-500 font-mono">{emp.id}</div>
                         </div>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-slate-800">{emp.position}</div>
-                      <div className="text-xs text-slate-500 capitalize">{emp.role}</div>
+                    <td className="px-4 py-3.5">
+                      <div className="font-medium text-zinc-800">{emp.position}</div>
+                      <div className="text-zinc-500 capitalize">{emp.role}</div>
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="text-xs font-semibold text-slate-800 flex items-center gap-1">
-                        <span>{emp.nationality || 'Cambodian'}</span>
-                      </div>
+                    <td className="px-4 py-3.5">
+                      <div className="font-medium text-zinc-800">{emp.nationality || 'Cambodian'}</div>
                       {emp.isForeignWorker ? (
-                        <div className="mt-0.5">
+                        <div className="mt-1">
                           {emp.workPermitStatus === 'Valid' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3" /> FWCMS Valid
-                            </span>
+                            <Badge status="Valid" />
                           )}
                           {emp.workPermitStatus === 'Expiring Soon' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-300 animate-pulse">
-                              <AlertTriangle className="w-3 h-3 text-amber-600" /> Expiring: {emp.workPermitExpiryDate}
-                            </span>
+                            <Badge status={`Expiring ${emp.workPermitExpiryDate}`} />
                           )}
                           {emp.workPermitStatus === 'Expired' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-300">
-                              <X className="w-3 h-3 text-rose-600" /> Permit Expired
-                            </span>
+                            <Badge status="Expired" />
                           )}
                           {emp.workPermitStatus === 'Pending Renewal' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                              Pending Renewal
-                            </span>
+                            <Badge status="Pending Renewal" />
                           )}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">Local (NSSF Registered)</span>
+                        <span className="text-zinc-400">Local (NSSF)</span>
                       )}
                     </td>
 
-                    <td className="px-6 py-4 font-medium text-slate-700">{emp.department}</td>
+                    <td className="px-4 py-3.5 text-zinc-700">{emp.department}</td>
 
-                    <td className="px-6 py-4 font-bold text-slate-900">${emp.baseSalary.toLocaleString()}</td>
+                    <td className="px-4 py-3.5 text-right font-mono font-medium text-zinc-900 tabular-nums">${emp.baseSalary.toLocaleString()}</td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5">
                       <Badge status={emp.status} />
                     </td>
 
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <div className="flex items-center justify-end space-x-1.5">
                         <button
                           onClick={() => handleView(emp)}
