@@ -1,16 +1,24 @@
 const { createClient } = require('@supabase/supabase-js');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'employee-documents';
+const RAW_SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '');
+const SUPABASE_URL = RAW_SUPABASE_URL && !/^https?:\/\//i.test(RAW_SUPABASE_URL)
+  ? `https://${RAW_SUPABASE_URL}`
+  : RAW_SUPABASE_URL;
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim().replace(/^["']|["']$/g, '');
+const STORAGE_BUCKET = (process.env.SUPABASE_STORAGE_BUCKET || 'employee-documents').trim();
 
 let supabase = null;
 let bucketReady = false;
 
 if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
-  supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
+  try {
+    new URL(SUPABASE_URL);
+    supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+  } catch (err) {
+    console.error(`[Storage] Invalid SUPABASE_URL ("${SUPABASE_URL.slice(0, 40)}..."):`, err.message);
+  }
 }
 
 function isStorageConfigured() {

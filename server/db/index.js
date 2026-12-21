@@ -5,7 +5,7 @@ const { Pool } = require('pg');
 const { getInitialData } = require('./seedData');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
-const DATABASE_URL = process.env.DATABASE_URL || '';
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const LOCAL_DATA_FILE = path.join(__dirname, '..', 'data', 'database.json');
 const SCHEMA_FILE = path.join(__dirname, 'schema.sql');
 
@@ -18,16 +18,78 @@ function isPostgresMode() {
   return mode === 'postgresql';
 }
 
-function getPool() {
-  if (!pool && DATABASE_URL) {
-    const isLocalhost = /localhost|127\.0\.0\.1/.test(DATABASE_URL);
-    pool = new Pool({
-      connectionString: DATABASE_URL,
-      ssl: isLocalhost ? false : { rejectUnauthorized: false },
+// Safely parse DATABASE_URL even if password contains unencoded special chars (@, #, ?, %, /)
+function buildPgConfig(rawUrl) {
+  const cleaned = String(rawUrl || '').trim();
+  const isLocalhost = /localhost|127\.0\.0\.1/.test(cleaned);
+  const ssl = isLocalhost ? false : { rejectUnauthorized: false };
+
+  // Strip accidental surrounding quotes
+  const unquoted = cleaned.replace(/^["']|["']$/g, '');
+
+  // Try native URL parse first
+  try {
+    const parsed = new URL(unquoted);
+    return {
+      host: parsed.hostname,
+      port: Number(parsed.port || 5432),
+      database: (parsed.pathname || '/postgres').replace(/^\//, '') || 'postgres',
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      ssl,
       max: 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000
-    });
+    };
+  } catch {
+    // Fallback parser: split on the LAST '@' so unencoded special chars in password don't break parsing
+    const schemeMatch = unquoted.match(/^postgres(?:ql)?:\/\/(.+)$/i);
+    if (!schemeMatch) {
+      throw new Error('Invalid DATABASE_URL format: must start with postgresql:// or postgres://');
+    }
+    const rest = schemeMatch[1];
+    const atIdx = rest.lastIndexOf('@');
+    if (atIdx === -1) {
+      throw new Error('Invalid DATABASE_URL format: missing @ host separator');
+    }
+    const authPart = rest.slice(0, atIdx);
+    const hostPart = rest.slice(atIdx + 1);
+    const colonIdx = authPart.indexOf(':');
+    if (colonIdx === -1) {
+      throw new Error('Invalid DATABASE_URL format: missing user:password separator');
+    }
+    const user = authPart.slice(0, colonIdx);
+    const password = authPart.slice(colonIdx + 1);
+
+    const slashIdx = hostPart.indexOf('/');
+    const hostPort = slashIdx === -1 ? hostPart : hostPart.slice(0, slashIdx);
+    const dbAndQuery = slashIdx === -1 ? 'postgres' : hostPart.slice(slashIdx + 1);
+    const database = dbAndQuery.split('?')[0] || 'postgres';
+    const [host, portStr] = hostPort.split(':');
+
+    if (!host) {
+      throw new Error('Invalid DATABASE_URL format: missing database hostname');
+    }
+
+    return {
+      host,
+      port: Number(portStr || 5432),
+      database,
+      user,
+      password,
+      ssl,
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    };
+  }
+}
+
+function getPool() {
+  if (!pool && DATABASE_URL) {
+    const cfg = buildPgConfig(DATABASE_URL);
+    console.log(`[DB] Initializing PostgreSQL pool -> host=${cfg.host} port=${cfg.port} db=${cfg.database} user=${cfg.user}`);
+    pool = new Pool(cfg);
   }
   return pool;
 }
