@@ -123,27 +123,29 @@ export const Reports: React.FC = () => {
 
             <div className="mt-4 p-3 bg-slate-50 rounded-xl text-xs space-y-1.5 text-slate-600">
               <div className="flex justify-between">
-                <span>Active Cycle:</span>
-                <span className="font-bold text-slate-900">{latestRun?.monthLabel || 'July 2026'}</span>
+                <span>Latest Cycle:</span>
+                <span className="font-bold text-slate-900">{latestRun ? latestRun.monthLabel : 'No runs finalized yet'}</span>
               </div>
               <div className="flex justify-between">
                 <span>Net Total Disbursement:</span>
-                <span className="font-bold text-emerald-600">${latestRun?.totalNet.toLocaleString() || '12,835.50'}</span>
+                <span className="font-bold text-emerald-600">${latestRun ? latestRun.totalNet.toLocaleString() : '0.00'}</span>
               </div>
             </div>
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center space-x-3">
             <button
+              disabled={!latestRun}
               onClick={() => latestRun && exportService.exportPayrollToExcel(latestRun)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Export Excel (.xlsx)</span>
             </button>
             <button
+              disabled={!latestRun}
               onClick={() => latestRun && pdfService.generatePayrollSummaryPDF(latestRun)}
-              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
+              className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
             >
               <FileText className="w-4 h-4 text-emerald-400" />
               <span>Export PDF</span>

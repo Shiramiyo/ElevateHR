@@ -1,9 +1,13 @@
-import * as XLSX from 'xlsx';
 import { Employee, PayrollRun, LeaveRequest, AttendanceRecord } from '../types';
+
+async function loadXLSX() {
+  return import('xlsx');
+}
 
 export const exportService = {
   // Export Payroll to Excel (.xlsx)
-  exportPayrollToExcel(run: PayrollRun) {
+  async exportPayrollToExcel(run: PayrollRun) {
+    const XLSX = await loadXLSX();
     const rows = run.items.map(item => ({
       'Employee ID': item.employeeId,
       'Employee Name': item.employeeName,
@@ -28,7 +32,6 @@ export const exportService = {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, `Payroll_${run.month}`);
 
-    // Auto-fit column widths
     const maxWidths = Object.keys(rows[0] || {}).map(key => ({
       wch: Math.max(key.length, 12)
     }));
@@ -38,7 +41,8 @@ export const exportService = {
   },
 
   // Export Employee Master Directory to Excel
-  exportEmployeesToExcel(employees: Employee[]) {
+  async exportEmployeesToExcel(employees: Employee[]) {
+    const XLSX = await loadXLSX();
     const rows = employees.map(e => ({
       'Employee ID': e.id,
       'First Name': e.firstName,
@@ -82,7 +86,8 @@ export const exportService = {
   },
 
   // Export Leave History to Excel
-  exportLeavesToExcel(leaves: LeaveRequest[]) {
+  async exportLeavesToExcel(leaves: LeaveRequest[]) {
+    const XLSX = await loadXLSX();
     const rows = leaves.map(l => ({
       'Leave ID': l.id,
       'Employee ID': l.employeeId,
@@ -107,7 +112,8 @@ export const exportService = {
   },
 
   // Export Attendance to Excel
-  exportAttendanceToExcel(records: AttendanceRecord[]) {
+  async exportAttendanceToExcel(records: AttendanceRecord[]) {
+    const XLSX = await loadXLSX();
     const rows = records.map(r => ({
       'Record ID': r.id,
       'Employee ID': r.employeeId,

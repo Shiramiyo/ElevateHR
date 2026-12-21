@@ -90,8 +90,8 @@ export const Employees: React.FC = () => {
     role: 'employee',
     status: 'Active',
     contractType: 'Full-time',
-    contractStartDate: '2026-08-01',
-    contractEndDate: '2027-07-31',
+    contractStartDate: new Date().toISOString().split('T')[0],
+    contractEndDate: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
     baseSalary: 1200,
     currency: 'USD',
     nssfNumber: '',
@@ -134,10 +134,15 @@ export const Employees: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchEmployees();
+    const timer = setTimeout(() => {
+      fetchEmployees();
+    }, search ? 250 : 0);
+    return () => clearTimeout(timer);
   }, [search, selectedDept, selectedStatus, selectedOrigin]);
 
   const handleOpenAdd = () => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const nextYearStr = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
     setFormData({
       firstName: '',
       lastName: '',
@@ -150,11 +155,11 @@ export const Employees: React.FC = () => {
       role: 'employee',
       status: 'Active',
       contractType: 'Full-time',
-      contractStartDate: '2026-08-01',
-      contractEndDate: '2027-07-31',
+      contractStartDate: todayStr,
+      contractEndDate: nextYearStr,
       baseSalary: 1200,
       currency: 'USD',
-      password: 'password123',
+      password: '',
       nssfNumber: `NSSF-${Math.floor(10000000 + Math.random() * 90000000)}`,
       nationalId: `${Math.floor(100000000 + Math.random() * 900000000)}`,
       address: 'Phnom Penh, Cambodia',

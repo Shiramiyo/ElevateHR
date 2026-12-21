@@ -170,7 +170,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           title="Total Active Workforce"
           value={stats.totalEmployees}
           subtitle="Full-time & Probationary"
-          change="+12.5%"
           icon={Users}
           iconBgColor="bg-emerald-50"
           iconColor="text-emerald-600"
@@ -192,10 +191,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           iconColor="text-amber-600"
         />
         <StatCard
-          title="Monthly Payroll Run"
+          title="Monthly Base Payroll"
           value={`$${stats.monthlyPayrollEstimate.toLocaleString()}`}
-          subtitle="Estimated Total Base"
-          change="+3.2%"
+          subtitle={`Attendance Rate: ${stats.attendanceRate}%`}
           icon={Receipt}
           iconBgColor="bg-purple-50"
           iconColor="text-purple-600"

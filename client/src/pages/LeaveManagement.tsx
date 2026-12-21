@@ -383,7 +383,12 @@ export const LeaveManagement: React.FC = () => {
                 required
                 type="date"
                 value={newLeaveData.startDate}
-                onChange={e => setNewLeaveData({ ...newLeaveData, startDate: e.target.value })}
+                onChange={e => {
+                  const start = e.target.value;
+                  const end = newLeaveData.endDate < start ? start : newLeaveData.endDate;
+                  const diff = Math.max(1, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 86400000) + 1);
+                  setNewLeaveData({ ...newLeaveData, startDate: start, endDate: end, totalDays: diff });
+                }}
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
               />
             </div>
@@ -392,8 +397,13 @@ export const LeaveManagement: React.FC = () => {
               <input
                 required
                 type="date"
+                min={newLeaveData.startDate}
                 value={newLeaveData.endDate}
-                onChange={e => setNewLeaveData({ ...newLeaveData, endDate: e.target.value })}
+                onChange={e => {
+                  const end = e.target.value;
+                  const diff = Math.max(1, Math.round((new Date(end).getTime() - new Date(newLeaveData.startDate).getTime()) / 86400000) + 1);
+                  setNewLeaveData({ ...newLeaveData, endDate: end, totalDays: diff });
+                }}
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
               />
             </div>

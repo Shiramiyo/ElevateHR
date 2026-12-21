@@ -50,12 +50,15 @@ export const EmployeePortal: React.FC = () => {
 
   // Apply Leave Modal
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
-  const [leaveData, setLeaveData] = useState({
-    leaveType: 'Annual Leave',
-    startDate: '2026-08-28',
-    endDate: '2026-08-29',
-    totalDays: 2,
-    reason: ''
+  const [leaveData, setLeaveData] = useState(() => {
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      leaveType: 'Annual Leave',
+      startDate: today,
+      endDate: today,
+      totalDays: 1,
+      reason: ''
+    };
   });
   const [applyError, setApplyError] = useState('');
   const [applySuccess, setApplySuccess] = useState(false);
@@ -171,22 +174,32 @@ export const EmployeePortal: React.FC = () => {
     }
   };
 
-  const handleDownloadDoc = (doc: DocumentItem) => {
-    if (doc.fileData) {
-      const link = document.createElement('a');
-      link.href = doc.fileData;
-      link.download = doc.fileName;
-      link.click();
-    } else {
-      const content = `ELEVATE HR ENTERPRISE DOCUMENT\nDocument Type: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${currentUser?.firstName} ${currentUser?.lastName} (${currentUser?.id})\nCategory: ${doc.category}\nStatus: ${doc.status}\nUploaded Date: ${doc.uploadedAt}\n`;
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = doc.fileName.endsWith('.txt') ? doc.fileName : `${doc.fileName}.txt`;
-      link.click();
-      URL.revokeObjectURL(url);
+  const handleDownloadDoc = async (doc: DocumentItem) => {
+    try {
+      const dl = await api.getDocumentDownload(doc.id);
+      if (dl.mode === 'supabase-signed-url' && dl.signedUrl) {
+        window.open(dl.signedUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (dl.mode === 'inline-data' && dl.fileData) {
+        const link = document.createElement('a');
+        link.href = dl.fileData;
+        link.download = doc.fileName;
+        link.click();
+        return;
+      }
+    } catch (err) {
+      console.error('Download error, falling back to metadata receipt:', err);
     }
+
+    const content = `ELEVATE HR ENTERPRISE DOCUMENT\nDocument Type: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${currentUser?.firstName} ${currentUser?.lastName} (${currentUser?.id})\nCategory: ${doc.category}\nStatus: ${doc.status}\nUploaded Date: ${doc.uploadedAt}\n`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = doc.fileName.endsWith('.txt') ? doc.fileName : `${doc.fileName}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleAvatarFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

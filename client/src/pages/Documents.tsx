@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   Search,
   FileCheck,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Trash2
 } from 'lucide-react';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
@@ -19,7 +20,7 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export const Documents: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, role } = useAuth();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,22 +71,42 @@ export const Documents: React.FC = () => {
     }
   };
 
-  const handleDownload = (doc: DocumentItem) => {
-    if (doc.fileData) {
-      const link = document.createElement('a');
-      link.href = doc.fileData;
-      link.download = doc.fileName;
-      link.click();
-    } else {
-      const content = `ELEVATE HR ENTERPRISE COMPLIANCE ARCHIVE\n=========================================\nDocument ID: ${doc.id}\nDocument Type: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${doc.employeeName} (${doc.employeeId})\nCategory: ${doc.category}\nStatus: ${doc.status}\nVerified By: ${doc.verifiedBy || 'Pending'}\nUploaded Date: ${doc.uploadedAt}\n`;
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = doc.fileName.endsWith('.txt') ? doc.fileName : `${doc.fileName}.txt`;
-      link.click();
-      URL.revokeObjectURL(url);
+  const handleDeleteDocument = async (doc: DocumentItem) => {
+    if (!window.confirm(`Delete "${doc.fileName}" permanently from the database and cloud storage?`)) return;
+    try {
+      await api.deleteDocument(doc.id);
+      fetchDocuments();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete document');
     }
+  };
+
+  const handleDownload = async (doc: DocumentItem) => {
+    try {
+      const dl = await api.getDocumentDownload(doc.id);
+      if (dl.mode === 'supabase-signed-url' && dl.signedUrl) {
+        window.open(dl.signedUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (dl.mode === 'inline-data' && dl.fileData) {
+        const link = document.createElement('a');
+        link.href = dl.fileData;
+        link.download = doc.fileName;
+        link.click();
+        return;
+      }
+    } catch (err) {
+      console.error('Download error, falling back to metadata receipt:', err);
+    }
+
+    const content = `ELEVATE HR ENTERPRISE COMPLIANCE ARCHIVE\n=========================================\nDocument ID: ${doc.id}\nDocument Type: ${doc.docType}\nFile Name: ${doc.fileName}\nEmployee: ${doc.employeeName} (${doc.employeeId})\nCategory: ${doc.category}\nStatus: ${doc.status}\nVerified By: ${doc.verifiedBy || 'Pending'}\nUploaded Date: ${doc.uploadedAt}\n`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = doc.fileName.endsWith('.txt') ? doc.fileName : `${doc.fileName}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
@@ -220,7 +241,14 @@ export const Documents: React.FC = () => {
 
               {/* Actions */}
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[10px] text-slate-400 font-mono">{doc.id}</span>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] text-slate-400 font-mono">{doc.id}</span>
+                  {doc.storagePath && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-medium">
+                      Cloud Storage
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex items-center space-x-1.5">
                   {doc.status === 'Pending Verification' && (
@@ -248,6 +276,15 @@ export const Documents: React.FC = () => {
                   >
                     <Download className="w-4 h-4 text-emerald-600" />
                   </button>
+                  {role === 'admin' && (
+                    <button
+                      onClick={() => handleDeleteDocument(doc)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      title="Delete document from database and cloud storage"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

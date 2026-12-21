@@ -24,7 +24,7 @@ import { exportService } from '../services/exportService';
 export const Payroll: React.FC = () => {
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [currentRun, setCurrentRun] = useState<PayrollRun | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState('2026-08');
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [loading, setLoading] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
 
@@ -89,15 +89,16 @@ export const Payroll: React.FC = () => {
     e.preventDefault();
     if (!editingItem || !currentRun) return;
 
-    // Recalculate this item's gross, tax, and net
+    // Recalculate this item's gross, tax, and net (consistent with server payroll engine)
     const base = Number(editingItem.baseSalary) || 0;
     const allow = Number(editingItem.allowances) || 0;
     const otHours = Number(editingItem.overtimeHours) || 0;
     const otPay = Number((otHours * (base / 160) * 1.5).toFixed(2));
     const bonus = Number(editingItem.bonus) || 0;
-    const gross = Number((base + allow + otPay + bonus).toFixed(2));
-    
-    // Tax
+    const ded = Number(editingItem.deductions) || 0;
+    const gross = Number(Math.max(0, base + allow + otPay + bonus - ded).toFixed(2));
+
+    // Progressive Salary Tax
     let taxRate = 0;
     let taxAmount = 0;
     if (gross > 3125) { taxRate = 20; taxAmount = 318.75 + (gross - 3125) * 0.20; }
@@ -107,8 +108,7 @@ export const Payroll: React.FC = () => {
     taxAmount = Number(taxAmount.toFixed(2));
 
     const nssf = Number((Math.min(base, 3000) * 0.04).toFixed(2));
-    const ded = Number(editingItem.deductions) || 0;
-    const net = Number((gross - taxAmount - nssf - ded).toFixed(2));
+    const net = Number(Math.max(0, gross - taxAmount - nssf).toFixed(2));
 
     const updatedItem: PayrollItem = {
       ...editingItem,
@@ -150,6 +150,25 @@ export const Payroll: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {runs.length > 0 && (
+            <select
+              value={currentRun?.status === 'Finalized' ? currentRun.id : ''}
+              onChange={e => {
+                const found = runs.find(r => r.id === e.target.value);
+                if (found) setCurrentRun(found);
+              }}
+              className="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-xs text-xs font-semibold text-slate-700 focus:outline-none"
+              title="View finalized payroll history"
+            >
+              <option value="" disabled>Payroll History ({runs.length})</option>
+              {runs.map(r => (
+                <option key={r.id} value={r.id}>
+                  {r.monthLabel} ({r.status})
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
             <span className="text-xs text-slate-500 font-medium">Cycle:</span>
             <input

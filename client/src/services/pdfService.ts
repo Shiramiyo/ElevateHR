@@ -1,17 +1,22 @@
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { PayrollItem, PayrollRun, Employee, LeaveRequest } from '../types';
+
+async function loadPdfEngines() {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable')
+  ]);
+  return { jsPDF, autoTable };
+}
 
 export const pdfService = {
   // Generate a professional individual payslip PDF
-  generatePayslipPDF(item: PayrollItem, monthLabel: string) {
+  async generatePayslipPDF(item: PayrollItem, monthLabel: string) {
+    const { jsPDF, autoTable } = await loadPdfEngines();
     const doc = new jsPDF();
 
-    // Header with Dark Navy Background
-    doc.setFillColor(15, 23, 42); // #0f172a (navy-900)
+    doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, 210, 42, 'F');
 
-    // Company Brand & Title
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
     doc.setFont('helvetica', 'bold');
@@ -19,7 +24,7 @@ export const pdfService = {
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(148, 163, 184); // slate-400
+    doc.setTextColor(148, 163, 184);
     doc.text('Cloud-Based HR & Payroll Operations System', 14, 27);
     doc.text('Official Confidential Payslip', 14, 34);
 
@@ -28,8 +33,7 @@ export const pdfService = {
     doc.setTextColor(255, 255, 255);
     doc.text(`PAY PERIOD: ${monthLabel.toUpperCase()}`, 200, 24, { align: 'right' });
 
-    // Employee & Company Details Box
-    doc.setFillColor(248, 250, 252); // slate-50
+    doc.setFillColor(248, 250, 252);
     doc.roundedRect(14, 48, 182, 38, 3, 3, 'F');
     doc.setDrawColor(226, 232, 240);
     doc.roundedRect(14, 48, 182, 38, 3, 3, 'S');
@@ -43,19 +47,16 @@ export const pdfService = {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(71, 85, 105);
     doc.setFontSize(9);
-    
-    // Left column
+
     doc.text(`Employee Name: ${item.employeeName}`, 20, 64);
     doc.text(`Employee ID: ${item.employeeId}`, 20, 71);
     doc.text(`Department: ${item.department} | ${item.position}`, 20, 78);
 
-    // Right column
     const todayStr = new Date().toISOString().split('T')[0];
     doc.text(`Bank Account: ${item.bankAccount}`, 115, 64);
     doc.text(`Payment Status: ${item.paymentStatus}`, 115, 71);
     doc.text(`Issued Date: ${todayStr}`, 115, 78);
 
-    // Earnings & Deductions Tables
     const earningsData = [
       ['Base Monthly Salary', `$${item.baseSalary.toFixed(2)}`],
       ['Fixed Allowances', `$${item.allowances.toFixed(2)}`],
@@ -101,9 +102,8 @@ export const pdfService = {
 
     const finalY2 = (doc as any).lastAutoTable.finalY || 200;
 
-    // Net Take-Home Pay Highlight Box
-    doc.setFillColor(240, 253, 244); // brand-50
-    doc.setDrawColor(34, 197, 94); // brand-500
+    doc.setFillColor(240, 253, 244);
+    doc.setDrawColor(34, 197, 94);
     doc.roundedRect(14, finalY2 + 10, 182, 28, 3, 3, 'FD');
 
     doc.setTextColor(21, 128, 61);
@@ -115,7 +115,6 @@ export const pdfService = {
     doc.setTextColor(22, 101, 52);
     doc.text(`$${item.netPay.toFixed(2)} USD`, 190, finalY2 + 27, { align: 'right' });
 
-    // Footer & Signatures
     const sigY = finalY2 + 55;
     doc.setTextColor(100, 116, 139);
     doc.setFontSize(9);
@@ -129,13 +128,14 @@ export const pdfService = {
 
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text('Generated electronically via ElevateHR Cloud Platform • AES-256 Encrypted & Compliant with Labor Regulations', 105, 285, { align: 'center' });
+    doc.text('Generated electronically via ElevateHR Cloud Platform • TLS Encrypted & Compliant with Labor Regulations', 105, 285, { align: 'center' });
 
     doc.save(`Payslip_${item.employeeId}_${monthLabel.replace(/\s+/g, '_')}.pdf`);
   },
 
   // Generate Master Employee Directory PDF
-  generateEmployeeRosterPDF(employees: Employee[]) {
+  async generateEmployeeRosterPDF(employees: Employee[]) {
+    const { jsPDF, autoTable } = await loadPdfEngines();
     const doc = new jsPDF('landscape');
 
     doc.setFillColor(15, 23, 42);
@@ -176,7 +176,8 @@ export const pdfService = {
   },
 
   // Generate Payroll Run Summary PDF
-  generatePayrollSummaryPDF(run: PayrollRun) {
+  async generatePayrollSummaryPDF(run: PayrollRun) {
+    const { jsPDF, autoTable } = await loadPdfEngines();
     const doc = new jsPDF('landscape');
 
     doc.setFillColor(15, 23, 42);
@@ -228,7 +229,8 @@ export const pdfService = {
   },
 
   // Generate Leave Report PDF
-  generateLeaveReportPDF(leaves: LeaveRequest[]) {
+  async generateLeaveReportPDF(leaves: LeaveRequest[]) {
+    const { jsPDF, autoTable } = await loadPdfEngines();
     const doc = new jsPDF();
 
     doc.setFillColor(15, 23, 42);

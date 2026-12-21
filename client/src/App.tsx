@@ -1,35 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Sidebar } from './components/Sidebar';
 import { Navbar } from './components/Navbar';
-import { Dashboard } from './pages/Dashboard';
-import { Employees } from './pages/Employees';
-import { LeaveManagement } from './pages/LeaveManagement';
-import { Payroll } from './pages/Payroll';
-import { Attendance } from './pages/Attendance';
-import { Documents } from './pages/Documents';
-import { Reports } from './pages/Reports';
-import { EmployeePortal } from './pages/EmployeePortal';
 import { Login } from './pages/Login';
 import { api } from './services/api';
 
+// Route-level code splitting: pages load on demand instead of upfront
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
+const Employees = lazy(() => import('./pages/Employees').then(m => ({ default: m.Employees })));
+const LeaveManagement = lazy(() => import('./pages/LeaveManagement').then(m => ({ default: m.LeaveManagement })));
+const Payroll = lazy(() => import('./pages/Payroll').then(m => ({ default: m.Payroll })));
+const Attendance = lazy(() => import('./pages/Attendance').then(m => ({ default: m.Attendance })));
+const Documents = lazy(() => import('./pages/Documents').then(m => ({ default: m.Documents })));
+const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
+const EmployeePortal = lazy(() => import('./pages/EmployeePortal').then(m => ({ default: m.EmployeePortal })));
+
+const PageLoader: React.FC = () => (
+  <div className="p-12 flex items-center justify-center min-h-[320px]">
+    <div className="flex flex-col items-center space-y-3">
+      <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+      <p className="text-xs font-medium text-slate-500">Loading module...</p>
+    </div>
+  </div>
+);
+
 const AppContent: React.FC = () => {
-  const { role, isAuthenticated } = useAuth();
+  const { role, isAuthenticated, authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [pendingLeavesCount, setPendingLeavesCount] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-  // Auto adjust tab when switching roles
+  // Set default landing tab when role changes (without blocking admin/manager from visiting Employee Self-Service)
   useEffect(() => {
-    if (role === 'employee' && activeTab !== 'portal') {
+    if (role === 'employee') {
       setActiveTab('portal');
-    } else if (role === 'manager' && activeTab === 'payroll') {
-      setActiveTab('dashboard');
+    } else if (role === 'manager') {
+      setActiveTab(prev => (prev === 'payroll' ? 'dashboard' : prev));
+    } else if (role === 'admin') {
+      setActiveTab(prev => (prev === 'portal' ? 'dashboard' : prev));
     }
-  }, [role, activeTab]);
-
+  }, [role]);
 
   const loadPendingCount = async () => {
+    if (!isAuthenticated || role === 'employee') return;
     try {
       const leaves = await api.getLeaves({ status: 'Pending' });
       setPendingLeavesCount(leaves.length);
@@ -39,10 +52,14 @@ const AppContent: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!isAuthenticated || role === 'employee') {
+      setPendingLeavesCount(0);
+      return;
+    }
     loadPendingCount();
-    const interval = setInterval(loadPendingCount, 15000);
+    const interval = setInterval(loadPendingCount, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated, role]);
 
   const renderActivePage = () => {
     switch (activeTab) {
@@ -67,6 +84,14 @@ const AppContent: React.FC = () => {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen w-screen bg-slate-950 flex flex-col items-center justify-center text-slate-300 space-y-3 font-sans">
+        <div className="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs tracking-wide text-slate-400">Verifying cloud session...</p>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Login />;
@@ -74,7 +99,6 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="flex h-screen w-screen bg-slate-50 overflow-hidden font-sans">
-      {/* Navigation Sidebar (Desktop + Mobile Drawer) */}
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -83,18 +107,17 @@ const AppContent: React.FC = () => {
         setMobileOpen={setMobileMenuOpen}
       />
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Navbar */}
         <Navbar
           onRefreshAll={loadPendingCount}
           onToggleMobileMenu={() => setMobileMenuOpen(prev => !prev)}
         />
 
-        {/* Scrollable Page Body */}
         <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8">
           <div className="max-w-7xl mx-auto">
-            {renderActivePage()}
+            <Suspense fallback={<PageLoader />}>
+              {renderActivePage()}
+            </Suspense>
           </div>
         </main>
       </div>

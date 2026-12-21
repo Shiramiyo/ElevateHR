@@ -8,7 +8,9 @@
     "start": "node server/server.js",
     "server": "cd server && node server.js",
     "client": "cd client && npm run dev",
-    "dev": "concurrently \"npm run server\" \"npm run client\""
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "db:migrate": "cd server && node scripts/migrate.js",
+    "db:backup": "cd server && node scripts/backup.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

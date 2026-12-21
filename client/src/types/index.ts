@@ -160,11 +160,32 @@ export interface DocumentItem {
     | 'Other Document';
   fileName: string;
   fileSize: string;
+  storagePath?: string | null;
+  mimeType?: string | null;
   fileData?: string;
   uploadedAt: string;
   status: 'Verified' | 'Pending Verification' | 'Rejected';
   verifiedBy: string | null;
   category: 'Identification' | 'Work Permit & Visas' | 'Legal' | 'Career' | 'General';
+}
+
+export interface CloudHealthStatus {
+  status: string;
+  service: string;
+  environment: string;
+  uptimeSeconds: number;
+  database: {
+    status: string;
+    provider: string;
+    latencyMs: number;
+    employeeCount: number;
+  };
+  storage: {
+    configured: boolean;
+    provider: string;
+    bucket: string | null;
+  };
+  timestamp: string;
 }
 
 export interface DashboardStats {

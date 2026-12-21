@@ -17,13 +17,13 @@ import { exportService } from '../services/exportService';
 export const Attendance: React.FC = () => {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState('2026-08-24');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [search, setSearch] = useState('');
 
   const fetchAttendance = async () => {
     try {
       setLoading(true);
-      const data = await api.getAttendance({ date: selectedDate });
+      const data = await api.getAttendance(selectedDate ? { date: selectedDate } : undefined);
       setRecords(data);
     } catch (err) {
       console.error('Failed to fetch attendance:', err);
@@ -129,10 +129,14 @@ export const Attendance: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setSelectedDate('2026-08-24')}
-            className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+            onClick={() => setSelectedDate('')}
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              selectedDate === ''
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 bg-slate-100 hover:bg-slate-200'
+            }`}
           >
-            Demo Day
+            All Dates
           </button>
           <input
             type="date"
@@ -148,7 +152,9 @@ export const Attendance: React.FC = () => {
         {loading ? (
           <div className="p-12 text-center text-slate-400 text-xs">Loading attendance logs...</div>
         ) : filteredRecords.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs">No records found for {selectedDate}.</div>
+          <div className="p-12 text-center text-slate-400 text-xs">
+            No attendance records found{selectedDate ? ` for ${selectedDate}` : ''}.
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
