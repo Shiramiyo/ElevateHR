@@ -12,6 +12,7 @@ const fs = require('fs');
 
 const db = require('./db');
 const storage = require('./services/storage');
+const emailService = require('./services/email');
 const { signAuthToken, requireAuth, requireRole } = require('./middleware/auth');
 
 const app = express();
@@ -485,15 +486,32 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
   const configuredOrigin = process.env.ALLOWED_ORIGIN && process.env.ALLOWED_ORIGIN !== '*'
     ? process.env.ALLOWED_ORIGIN.split(',')[0].trim()
     : `${req.protocol}://${req.get('host')}`;
+  const deliveryEmail = created.personalEmail || created.email;
+
+  let emailResult = { sent: false, reason: 'SMTP is not configured on the server.' };
+  if (emailService.isEmailConfigured() && deliveryEmail) {
+    emailResult = await emailService.sendWelcomeEmail({
+      to: deliveryEmail,
+      firstName: created.firstName,
+      employeeId: created.id,
+      workEmail: created.email,
+      temporaryPassword: String(rawPassword),
+      loginUrl: configuredOrigin
+    });
+  }
 
   res.status(201).json({
     ...stripSensitiveEmployee(created),
     onboardingCredentials: {
       loginUrl: configuredOrigin,
       workEmail: created.email,
-      deliveryEmail: created.personalEmail || created.email,
+      deliveryEmail,
       temporaryPassword: String(rawPassword),
-      passwordHashed: true
+      passwordHashed: true,
+      emailSent: Boolean(emailResult.sent),
+      emailStatus: emailResult.sent
+        ? `Welcome email sent automatically to ${deliveryEmail}.`
+        : emailResult.reason
     }
   });
 }));

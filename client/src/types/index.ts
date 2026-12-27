@@ -32,6 +32,8 @@ export interface OnboardingCredentials {
   deliveryEmail: string;
   temporaryPassword: string;
   passwordHashed: boolean;
+  emailSent?: boolean;
+  emailStatus?: string;
 }
 
 export interface Employee {

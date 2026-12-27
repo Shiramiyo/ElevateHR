@@ -1430,15 +1430,32 @@ export const Employees: React.FC = () => {
       >
         {onboardingResult && (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start gap-2.5">
-              <KeyRound className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
-              <div>
-                <p className="font-semibold">Share these login details with the new employee</p>
-                <p className="text-emerald-800 mt-0.5">
-                  This temporary password is shown once only and stored as a bcrypt hash in PostgreSQL. Remind the employee to update it from their profile menu after signing in.
-                </p>
+            {onboardingResult.credentials.emailSent ? (
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
+                <div>
+                  <p className="font-semibold">Welcome email sent to {onboardingResult.credentials.deliveryEmail}</p>
+                  <p className="text-emerald-800 mt-0.5">
+                    The new employee received their sign-in URL, work email, and temporary password automatically. The password is stored as a bcrypt hash in PostgreSQL and will not be shown again.
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start gap-2.5">
+                <KeyRound className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
+                <div>
+                  <p className="font-semibold">Share these login details with the new employee</p>
+                  <p className="text-emerald-800 mt-0.5">
+                    This temporary password is shown once only and stored as a bcrypt hash in PostgreSQL. Remind the employee to update it from their profile menu after signing in.
+                  </p>
+                  {onboardingResult.credentials.emailStatus && (
+                    <p className="text-emerald-700/90 mt-1 text-[11px]">
+                      Auto-email note: {onboardingResult.credentials.emailStatus}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="bg-stone-50 border border-stone-200 rounded-lg divide-y divide-stone-200">
               <div className="px-4 py-2.5 flex justify-between gap-4">
