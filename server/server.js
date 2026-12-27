@@ -208,6 +208,7 @@ async function storeDocumentBinary({ employeeId, fileName, fileData, fallbackSiz
 app.get('/api/health', asyncHandler(async (req, res) => {
   const dbHealth = await db.checkDbHealth();
   const storageStatus = storage.getStorageStatus();
+  const emailStatus = emailService.getEmailStatus();
   res.json({
     status: 'ok',
     service: 'ElevateHR Cloud API',
@@ -215,6 +216,7 @@ app.get('/api/health', asyncHandler(async (req, res) => {
     uptimeSeconds: Math.round(process.uptime()),
     database: dbHealth,
     storage: storageStatus,
+    email: emailStatus,
     timestamp: new Date().toISOString()
   });
 }));
@@ -488,7 +490,7 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
     : `${req.protocol}://${req.get('host')}`;
   const deliveryEmail = created.personalEmail || created.email;
 
-  let emailResult = { sent: false, reason: 'SMTP is not configured on the server.' };
+  let emailResult = { sent: false, reason: 'Email delivery is not configured (set BREVO_API_KEY and BREVO_SENDER_EMAIL).' };
   if (emailService.isEmailConfigured() && deliveryEmail) {
     emailResult = await emailService.sendWelcomeEmail({
       to: deliveryEmail,

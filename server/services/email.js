@@ -2,6 +2,13 @@ const nodemailer = require('nodemailer');
 
 let cachedTransporter = null;
 
+function getBrevoConfig() {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '').trim();
+  const fromName = (process.env.BREVO_SENDER_NAME || process.env.SMTP_FROM_NAME || 'ElevateHR Human Resources').trim();
+  return { apiKey, senderEmail, fromName };
+}
+
 function getSmtpConfig() {
   const user = (process.env.SMTP_USER || '').trim();
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
@@ -11,13 +18,32 @@ function getSmtpConfig() {
   return { user, pass, host, port, fromName };
 }
 
-function isEmailConfigured() {
+function isBrevoConfigured() {
+  const { apiKey, senderEmail } = getBrevoConfig();
+  return Boolean(apiKey && senderEmail);
+}
+
+function isSmtpConfigured() {
   const { user, pass } = getSmtpConfig();
   return Boolean(user && pass);
 }
 
+function isEmailConfigured() {
+  return isBrevoConfigured() || isSmtpConfigured();
+}
+
+function getEmailStatus() {
+  if (isBrevoConfigured()) {
+    return { configured: true, provider: 'brevo-https' };
+  }
+  if (isSmtpConfigured()) {
+    return { configured: true, provider: 'smtp' };
+  }
+  return { configured: false, provider: 'none' };
+}
+
 function getTransporter() {
-  if (!isEmailConfigured()) return null;
+  if (!isSmtpConfigured()) return null;
   if (!cachedTransporter) {
     const { user, pass, host, port } = getSmtpConfig();
     cachedTransporter = nodemailer.createTransport({
@@ -41,14 +67,8 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-async function sendWelcomeEmail({ to, firstName, employeeId, workEmail, temporaryPassword, loginUrl }) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    return { sent: false, reason: 'SMTP is not configured on the server.' };
-  }
-
-  const { user, fromName } = getSmtpConfig();
-  const subject = 'Welcome to ElevateHR — Your Account Login Details';
+function buildWelcomeTemplates({ firstName, employeeId, workEmail, temporaryPassword, loginUrl, fromName }) {
+  const subject = 'Welcome to ElevateHR - Your Account Login Details';
 
   const text = [
     `Hi ${firstName},`,
@@ -104,6 +124,62 @@ async function sendWelcomeEmail({ to, firstName, employeeId, workEmail, temporar
     </div>
   `;
 
+  return { subject, text, html };
+}
+
+async function sendViaBrevo({ to, firstName, employeeId, workEmail, temporaryPassword, loginUrl }) {
+  const { apiKey, senderEmail, fromName } = getBrevoConfig();
+  const { subject, text, html } = buildWelcomeTemplates({
+    firstName, employeeId, workEmail, temporaryPassword, loginUrl, fromName
+  });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: senderEmail },
+        to: [{ email: to, name: firstName || to }],
+        subject,
+        htmlContent: html,
+        textContent: text
+      }),
+      signal: controller.signal
+    });
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = data.message || `Brevo API returned HTTP ${resp.status}`;
+      console.error('[Email/Brevo] Send failed:', msg);
+      return { sent: false, provider: 'brevo-https', reason: msg };
+    }
+    return { sent: true, provider: 'brevo-https', messageId: data.messageId || null };
+  } catch (err) {
+    const msg = err.name === 'AbortError' ? 'Brevo API request timed out.' : (err.message || 'Brevo request failed.');
+    console.error('[Email/Brevo] Request error:', msg);
+    return { sent: false, provider: 'brevo-https', reason: msg };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendViaSmtp({ to, firstName, employeeId, workEmail, temporaryPassword, loginUrl }) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    return { sent: false, provider: 'smtp', reason: 'SMTP is not configured on the server.' };
+  }
+
+  const { user, fromName } = getSmtpConfig();
+  const { subject, text, html } = buildWelcomeTemplates({
+    firstName, employeeId, workEmail, temporaryPassword, loginUrl, fromName
+  });
+
   try {
     const info = await transporter.sendMail({
       from: `"${fromName}" <${user}>`,
@@ -112,14 +188,25 @@ async function sendWelcomeEmail({ to, firstName, employeeId, workEmail, temporar
       text,
       html
     });
-    return { sent: true, messageId: info.messageId };
+    return { sent: true, provider: 'smtp', messageId: info.messageId };
   } catch (err) {
-    console.error('[Email] Failed to send welcome email:', err.message);
-    return { sent: false, reason: err.message || 'SMTP send failed.' };
+    console.error('[Email/SMTP] Failed to send welcome email:', err.message);
+    return { sent: false, provider: 'smtp', reason: err.message || 'SMTP send failed.' };
   }
+}
+
+async function sendWelcomeEmail(payload) {
+  if (isBrevoConfigured()) {
+    return sendViaBrevo(payload);
+  }
+  if (isSmtpConfigured()) {
+    return sendViaSmtp(payload);
+  }
+  return { sent: false, provider: 'none', reason: 'Email delivery is not configured (set BREVO_API_KEY and BREVO_SENDER_EMAIL).' };
 }
 
 module.exports = {
   isEmailConfigured,
+  getEmailStatus,
   sendWelcomeEmail
 };
