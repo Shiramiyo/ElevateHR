@@ -1,4 +1,4 @@
-import { Employee, LeaveRequest, AttendanceRecord, PayrollRun, DocumentItem, DashboardStats, CloudHealthStatus } from '../types';
+import { Employee, CreatedEmployeeResponse, LeaveRequest, AttendanceRecord, PayrollRun, DocumentItem, DashboardStats, CloudHealthStatus } from '../types';
 
 const API_BASE = '/api';
 const TOKEN_KEY = 'ehr_token';
@@ -100,7 +100,7 @@ export const api = {
     return res.json();
   },
 
-  async createEmployee(data: Partial<Employee>): Promise<Employee> {
+  async createEmployee(data: Partial<Employee>): Promise<CreatedEmployeeResponse> {
     const res = await authFetch('/employees', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

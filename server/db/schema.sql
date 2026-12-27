@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS employees (
   first_name TEXT NOT NULL,
   last_name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
+  personal_email TEXT DEFAULT '',
   password_hash TEXT NOT NULL,
   phone TEXT DEFAULT '',
   gender TEXT DEFAULT 'Other',
@@ -128,6 +129,8 @@ CREATE TABLE IF NOT EXISTS documents (
   category TEXT NOT NULL DEFAULT 'General',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS personal_email TEXT DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_employees_email ON employees(LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_employees_department ON employees(department);

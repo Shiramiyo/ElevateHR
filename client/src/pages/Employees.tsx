@@ -24,11 +24,15 @@ import {
   CheckCircle2,
   FileCheck2,
   Briefcase,
+  Copy,
+  Check,
+  KeyRound,
+  RefreshCw,
   X
 } from 'lucide-react';
 import { Badge } from '../components/Badge';
 import { Modal } from '../components/Modal';
-import { Employee, WorkPermitStatus } from '../types';
+import { Employee, OnboardingCredentials, WorkPermitStatus } from '../types';
 import { api } from '../services/api';
 import { exportService } from '../services/exportService';
 import { pdfService } from '../services/pdfService';
@@ -72,6 +76,9 @@ export const Employees: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [activeEmployee, setActiveEmployee] = useState<Employee | null>(null);
+  const [onboardingResult, setOnboardingResult] = useState<{ employee: Employee; credentials: OnboardingCredentials } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const [formError, setFormError] = useState('');
 
   // File input refs for Add and Edit
   const addFileInputRef = useRef<HTMLInputElement>(null);
@@ -82,6 +89,7 @@ export const Employees: React.FC = () => {
     firstName: '',
     lastName: '',
     email: '',
+    personalEmail: '',
     phone: '',
     gender: 'Male',
     dateOfBirth: '1995-01-01',
@@ -140,13 +148,22 @@ export const Employees: React.FC = () => {
     return () => clearTimeout(timer);
   }, [search, selectedDept, selectedStatus, selectedOrigin]);
 
+  const generateTempPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return `Ehr-${code}!`;
+  };
+
   const handleOpenAdd = () => {
     const todayStr = new Date().toISOString().split('T')[0];
     const nextYearStr = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
+    setFormError('');
     setFormData({
       firstName: '',
       lastName: '',
       email: '',
+      personalEmail: '',
       phone: '',
       gender: 'Male',
       dateOfBirth: '1995-01-01',
@@ -232,12 +249,51 @@ export const Employees: React.FC = () => {
   const handleSaveAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateWorkerCompliance()) return;
+    setFormError('');
     try {
-      await api.createEmployee(formData);
+      const created = await api.createEmployee(formData);
       setIsAddModalOpen(false);
       fetchEmployees();
-    } catch (err) {
+      if (created.onboardingCredentials) {
+        setCopiedCreds(false);
+        setOnboardingResult({
+          employee: created,
+          credentials: created.onboardingCredentials
+        });
+      }
+    } catch (err: any) {
       console.error('Failed to create employee:', err);
+      setFormError(err?.message || 'Failed to create employee.');
+    }
+  };
+
+  const buildWelcomeMessage = (emp: Employee, creds: OnboardingCredentials) => {
+    const origin = creds.loginUrl || window.location.origin;
+    return [
+      `Hi ${emp.firstName},`,
+      '',
+      `Welcome to the team! Your ElevateHR account (${emp.id}) is ready.`,
+      '',
+      `Sign-in URL: ${origin}`,
+      `Work Email (Login ID): ${creds.workEmail}`,
+      `Temporary Password: ${creds.temporaryPassword}`,
+      '',
+      'Please sign in and update your password from the top-right profile menu (Change password).',
+      '',
+      'Best regards,',
+      'Human Resources'
+    ].join('\n');
+  };
+
+  const handleCopyCredentials = async () => {
+    if (!onboardingResult) return;
+    const text = buildWelcomeMessage(onboardingResult.employee, onboardingResult.credentials);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+      setTimeout(() => setCopiedCreds(false), 2500);
+    } catch {
+      alert(text);
     }
   };
 
@@ -606,6 +662,12 @@ export const Employees: React.FC = () => {
             </div>
           </div>
 
+          {formError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-medium">
+              {formError}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
@@ -628,14 +690,46 @@ export const Employees: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Work Email (Login ID) *</label>
               <input
                 required
                 type="email"
+                placeholder="e.g. name@elevatehr.com"
                 value={formData.email}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Personal Email (Welcome Email)</label>
+              <input
+                type="email"
+                placeholder="Optional: e.g. name@gmail.com"
+                value={formData.personalEmail || ''}
+                onChange={e => setFormData({ ...formData, personalEmail: e.target.value })}
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Temporary Login Password</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  placeholder="Blank = default (password123)"
+                  value={formData.password || ''}
+                  onChange={e => setFormData({ ...formData, password: e.target.value })}
+                  className="flex-1 px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, password: generateTempPassword() })}
+                  className="px-2.5 py-2 text-xs font-medium text-zinc-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-xl inline-flex items-center gap-1 shrink-0 transition-colors"
+                  title="Generate a random temporary password"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Generate</span>
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
@@ -976,6 +1070,16 @@ export const Employees: React.FC = () => {
               />
             </div>
             <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Personal Email (Welcome / Recovery)</label>
+              <input
+                type="email"
+                placeholder="Optional: e.g. name@gmail.com"
+                value={formData.personalEmail || ''}
+                onChange={e => setFormData({ ...formData, personalEmail: e.target.value })}
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:outline-none"
+              />
+            </div>
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Job Position *</label>
               <input
                 required
@@ -1174,8 +1278,9 @@ export const Employees: React.FC = () => {
                   )}
                 </div>
                 <p className="text-xs text-slate-600 font-medium mt-0.5">{activeEmployee.position} • {activeEmployee.department}</p>
-                <p className="text-xs text-slate-500 mt-1 flex items-center gap-4">
-                  <span>{activeEmployee.email}</span>
+                <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span>Work: {activeEmployee.email}</span>
+                  {activeEmployee.personalEmail && <span>Personal: {activeEmployee.personalEmail}</span>}
                   <span>{activeEmployee.phone}</span>
                 </p>
               </div>
@@ -1309,6 +1414,80 @@ export const Employees: React.FC = () => {
                 className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors"
               >
                 Close Record
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* One-Time Onboarding Credentials Modal */}
+      <Modal
+        isOpen={Boolean(onboardingResult)}
+        onClose={() => setOnboardingResult(null)}
+        title="Employee Account Created"
+        subtitle={onboardingResult ? `${onboardingResult.employee.firstName} ${onboardingResult.employee.lastName} (${onboardingResult.employee.id})` : ''}
+        maxWidth="lg"
+      >
+        {onboardingResult && (
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-start gap-2.5">
+              <KeyRound className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
+              <div>
+                <p className="font-semibold">Share these login details with the new employee</p>
+                <p className="text-emerald-800 mt-0.5">
+                  This temporary password is shown once only and stored as a bcrypt hash in PostgreSQL. Remind the employee to update it from their profile menu after signing in.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-stone-50 border border-stone-200 rounded-lg divide-y divide-stone-200">
+              <div className="px-4 py-2.5 flex justify-between gap-4">
+                <span className="text-zinc-500">Sign-in URL</span>
+                <span className="font-mono text-zinc-900 truncate">{onboardingResult.credentials.loginUrl || window.location.origin}</span>
+              </div>
+              <div className="px-4 py-2.5 flex justify-between gap-4">
+                <span className="text-zinc-500">Work Email (Login ID)</span>
+                <span className="font-mono font-semibold text-zinc-900">{onboardingResult.credentials.workEmail}</span>
+              </div>
+              <div className="px-4 py-2.5 flex justify-between gap-4">
+                <span className="text-zinc-500">Temporary Password</span>
+                <span className="font-mono font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  {onboardingResult.credentials.temporaryPassword}
+                </span>
+              </div>
+              <div className="px-4 py-2.5 flex justify-between gap-4">
+                <span className="text-zinc-500">Send Welcome Email To</span>
+                <span className="font-medium text-zinc-900">
+                  {onboardingResult.credentials.deliveryEmail}
+                  {onboardingResult.employee.personalEmail ? ' (Personal email)' : ' (Work email)'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyCredentials}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-stone-100 text-zinc-800 border border-stone-300 rounded-md font-medium transition-colors"
+                >
+                  {copiedCreds ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedCreds ? 'Copied!' : 'Copy login details'}</span>
+                </button>
+                <a
+                  href={`mailto:${encodeURIComponent(onboardingResult.credentials.deliveryEmail)}?subject=${encodeURIComponent('Welcome to ElevateHR - Your Account Login Details')}&body=${encodeURIComponent(buildWelcomeMessage(onboardingResult.employee, onboardingResult.credentials))}`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent-600 hover:bg-accent-700 text-white rounded-md font-medium transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Open email draft</span>
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOnboardingResult(null)}
+                className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-medium transition-colors"
+              >
+                Done
               </button>
             </div>
           </div>

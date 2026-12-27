@@ -102,6 +102,7 @@ function mapEmployeeRow(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
+    personalEmail: row.personal_email || '',
     passwordHash: row.password_hash,
     phone: row.phone || '',
     gender: row.gender || 'Other',
@@ -561,7 +562,7 @@ async function createEmployee(emp) {
   if (isPostgresMode()) {
     const { rows } = await getPool().query(
       `INSERT INTO employees (
-        id, first_name, last_name, email, password_hash, phone, gender, date_of_birth,
+        id, first_name, last_name, email, personal_email, password_hash, phone, gender, date_of_birth,
         position, department, role, status, contract_type, contract_start_date, contract_end_date,
         base_salary, currency, nssf_number, national_id, address, bank_name, bank_account_number,
         avatar, nationality, is_foreign_worker, passport_number, passport_expiry_date,
@@ -569,10 +570,10 @@ async function createEmployee(emp) {
         work_permit_expiry_date, work_permit_status, emergency_contact, leave_balance
       ) VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-        $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35
+        $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36
       ) RETURNING *`,
       [
-        emp.id, emp.firstName, emp.lastName, emp.email, emp.passwordHash,
+        emp.id, emp.firstName, emp.lastName, emp.email, emp.personalEmail || '', emp.passwordHash,
         emp.phone, emp.gender, emp.dateOfBirth, emp.position, emp.department,
         emp.role, emp.status, emp.contractType, emp.contractStartDate, emp.contractEndDate,
         emp.baseSalary, emp.currency, emp.nssfNumber, emp.nationalId, emp.address,
@@ -596,18 +597,18 @@ async function updateEmployee(id, emp) {
   if (isPostgresMode()) {
     const { rows } = await getPool().query(
       `UPDATE employees SET
-        first_name=$2, last_name=$3, email=$4, password_hash=$5, phone=$6, gender=$7,
-        date_of_birth=$8, position=$9, department=$10, role=$11, status=$12,
-        contract_type=$13, contract_start_date=$14, contract_end_date=$15,
-        base_salary=$16, currency=$17, nssf_number=$18, national_id=$19, address=$20,
-        bank_name=$21, bank_account_number=$22, avatar=$23, nationality=$24,
-        is_foreign_worker=$25, passport_number=$26, passport_expiry_date=$27,
-        visa_type=$28, visa_expiry_date=$29, work_permit_number=$30,
-        work_permit_issue_date=$31, work_permit_expiry_date=$32, work_permit_status=$33,
-        emergency_contact=$34, leave_balance=$35, updated_at=NOW()
+        first_name=$2, last_name=$3, email=$4, personal_email=$5, password_hash=$6, phone=$7, gender=$8,
+        date_of_birth=$9, position=$10, department=$11, role=$12, status=$13,
+        contract_type=$14, contract_start_date=$15, contract_end_date=$16,
+        base_salary=$17, currency=$18, nssf_number=$19, national_id=$20, address=$21,
+        bank_name=$22, bank_account_number=$23, avatar=$24, nationality=$25,
+        is_foreign_worker=$26, passport_number=$27, passport_expiry_date=$28,
+        visa_type=$29, visa_expiry_date=$30, work_permit_number=$31,
+        work_permit_issue_date=$32, work_permit_expiry_date=$33, work_permit_status=$34,
+        emergency_contact=$35, leave_balance=$36, updated_at=NOW()
       WHERE id=$1 RETURNING *`,
       [
-        id, emp.firstName, emp.lastName, emp.email, emp.passwordHash, emp.phone,
+        id, emp.firstName, emp.lastName, emp.email, emp.personalEmail || '', emp.passwordHash, emp.phone,
         emp.gender, emp.dateOfBirth, emp.position, emp.department, emp.role,
         emp.status, emp.contractType, emp.contractStartDate, emp.contractEndDate,
         emp.baseSalary, emp.currency, emp.nssfNumber, emp.nationalId, emp.address,

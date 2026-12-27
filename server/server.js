@@ -382,6 +382,10 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
     return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
+  const personalEmail = body.personalEmail ? String(body.personalEmail).trim() : '';
+  if (personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid personal email address.' });
+  }
   if (body.baseSalary !== undefined && (Number.isNaN(Number(body.baseSalary)) || Number(body.baseSalary) < 0)) {
     return res.status(400).json({ error: 'Base salary must be a valid non-negative number.' });
   }
@@ -399,7 +403,7 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
   const newId = body.id || `EHR-${maxNum + 1}`;
 
   const isForeign = Boolean(body.isForeignWorker || (body.nationality && body.nationality.toLowerCase() !== 'cambodian'));
-  const rawPassword = body.password || process.env.DEFAULT_DEMO_PASSWORD || 'password123';
+  const rawPassword = (body.password && String(body.password).trim()) || process.env.DEFAULT_DEMO_PASSWORD || 'password123';
   const passwordHash = await bcrypt.hash(String(rawPassword), 10);
 
   const newEmp = {
@@ -407,6 +411,7 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
     firstName: body.firstName || '',
     lastName: body.lastName || '',
     email: body.email || '',
+    personalEmail,
     passwordHash,
     phone: body.phone || '',
     gender: body.gender || 'Other',
@@ -477,7 +482,20 @@ app.post('/api/employees', requireAuth, requireRole('admin'), asyncHandler(async
     });
   }
 
-  res.status(201).json(stripSensitiveEmployee(created));
+  const configuredOrigin = process.env.ALLOWED_ORIGIN && process.env.ALLOWED_ORIGIN !== '*'
+    ? process.env.ALLOWED_ORIGIN.split(',')[0].trim()
+    : `${req.protocol}://${req.get('host')}`;
+
+  res.status(201).json({
+    ...stripSensitiveEmployee(created),
+    onboardingCredentials: {
+      loginUrl: configuredOrigin,
+      workEmail: created.email,
+      deliveryEmail: created.personalEmail || created.email,
+      temporaryPassword: String(rawPassword),
+      passwordHashed: true
+    }
+  });
 }));
 
 app.put('/api/employees/:id', requireAuth, asyncHandler(async (req, res) => {
@@ -503,7 +521,7 @@ app.put('/api/employees/:id', requireAuth, asyncHandler(async (req, res) => {
   } else {
     // Non-admin self-service updates restricted to safe profile fields
     patch = {};
-    for (const allowedField of ['avatar', 'phone', 'address', 'emergencyContact']) {
+    for (const allowedField of ['avatar', 'phone', 'personalEmail', 'address', 'emergencyContact']) {
       if (body[allowedField] !== undefined) patch[allowedField] = body[allowedField];
     }
   }

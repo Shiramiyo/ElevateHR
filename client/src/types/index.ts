@@ -26,11 +26,20 @@ export interface LeaveBalance {
 
 export type WorkPermitStatus = 'Valid' | 'Expiring Soon' | 'Expired' | 'Pending Renewal' | 'Not Applicable';
 
+export interface OnboardingCredentials {
+  loginUrl: string;
+  workEmail: string;
+  deliveryEmail: string;
+  temporaryPassword: string;
+  passwordHashed: boolean;
+}
+
 export interface Employee {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
+  personalEmail?: string;
   phone: string;
   gender: string;
   dateOfBirth: string;
@@ -67,6 +76,10 @@ export interface Employee {
   workPermitExpiryDate?: string;
   workPermitStatus?: WorkPermitStatus;
 }
+
+export type CreatedEmployeeResponse = Employee & {
+  onboardingCredentials?: OnboardingCredentials;
+};
 
 export type CambodiaLeaveType =
   | 'Annual Leave'
